@@ -27,14 +27,28 @@ npm run dev        # o'zgarishda avtomatik qayta ishga tushadi
 |---|---|---|
 | `PORT` | Server porti | `3000` |
 | `DATA_DIR` | Baza (`app.db`) va rasmlar (`uploads/`) saqlanadigan papka | `./data` |
-| `NODE_ENV` | `production` bo'lsa cookie faqat HTTPS orqali yuboriladi | — |
 
 Barcha ma'lumot `DATA_DIR` ichida turadi. Zaxira nusxa olish uchun shu papkani nusxalash kifoya.
 
-## Serverga joylash
-Ilovaga **doimiy disk** kerak, chunki baza va rasmlar diskda saqlanadi.
+## Serverga joylash (Ubuntu VPS)
+Ilovaga **doimiy disk** kerak (baza va rasmlar diskda), shuning uchun VPS eng qulay variant.
 
-- **VPS** (Oracle Cloud Always Free, yoki oyiga ~$4–5 lik VPS): `git clone`, `npm install`,
-  keyin `NODE_ENV=production pm2 start npm -- start`. Oldiga Nginx va HTTPS (Let's Encrypt) qo'yiladi.
-- **Render / Railway / Fly.io**: Persistent Disk ulab, `DATA_DIR` ni shu diskka yo'naltiring.
-  Render'ning bepul tarifida disk yo'q, u yerda ma'lumotlar qayta ishga tushganda o'chib ketadi.
+**Birinchi marta** (serverda, `ssh root@SERVER_IP`):
+```bash
+apt-get update && apt-get install -y git
+git clone https://github.com/anvarbek001/Olib-ishlataver.git /root/olib
+bash /root/olib/deploy/setup.sh              # domen yo'q -> http://SERVER_IP
+bash /root/olib/deploy/setup.sh misol.uz     # domen bor -> https://misol.uz
+```
+Skript Node 22, Nginx, systemd xizmati va (domen bo'lsa) HTTPS'ni sozlaydi.
+
+**Yangilash** (kompyuterda `git push` qilgandan keyin, serverda):
+```bash
+cd /root/olib && git pull && bash deploy/setup.sh misol.uz
+```
+Baza va rasmlar `/var/lib/olib-ishlataver` da turadi — yangilashda o'chmaydi.
+
+**Foydali buyruqlar:**
+- Loglar: `journalctl -u olib-ishlataver -f`
+- Qayta ishga tushirish: `systemctl restart olib-ishlataver`
+- Zaxira: `tar -czf zaxira.tgz /var/lib/olib-ishlataver`
