@@ -11,6 +11,7 @@ Kerakli odam telefon qiladi yoki sayt ichidagi chat orqali yozib, narsani oladi.
 - 📞 Bir bosishda qo'ng'iroq qilish
 - 💬 Real vaqt chat (Socket.io), o'qilmagan xabarlar soni ko'rinadi
 - E'lonni "Berildi" deb belgilash yoki o'chirish
+- 🛡️ Admin panel (`/admin`): jami e'lonlar, foydalanuvchilar, kim qancha e'lon joylagani, 30 kunlik grafik, tur/hudud bo'yicha statistika, e'lonlarni o'chirish
 
 ## Texnologiyalar
 Node.js 22.13+ · Express · Socket.io · SQLite (Node'ning o'zidagi `node:sqlite`) · Multer
@@ -27,6 +28,8 @@ npm run dev        # o'zgarishda avtomatik qayta ishga tushadi
 |---|---|---|
 | `PORT` | Server porti | `3000` |
 | `DATA_DIR` | Baza (`app.db`) va rasmlar (`uploads/`) saqlanadigan papka | `./data` |
+| `ADMIN_LOGIN` | Admin panel logini | `admin` |
+| `ADMIN_PASSWORD` | Admin panel paroli | berilmasa tasodifiy yaratilib `DATA_DIR/admin-password.txt` ga yoziladi |
 
 Barcha ma'lumot `DATA_DIR` ichida turadi. Zaxira nusxa olish uchun shu papkani nusxalash kifoya.
 
@@ -47,6 +50,9 @@ Skript Node 22, Nginx, systemd xizmati va (domen bo'lsa) HTTPS'ni sozlaydi.
 cd /root/olib && git pull && bash deploy/setup.sh misol.uz
 ```
 Baza va rasmlar `/var/lib/olib-ishlataver` da turadi — yangilashda o'chmaydi.
+
+**Admin panel:** `https://misol.uz/admin` — login `admin`, parolni ko'rish: `cat /var/lib/olib-ishlataver/admin-password.txt`
+(Parolni o'zgartirish uchun shu faylga yangi parol yozing va `systemctl restart olib-ishlataver` qiling.)
 
 **Foydali buyruqlar:**
 - Loglar: `journalctl -u olib-ishlataver -f`

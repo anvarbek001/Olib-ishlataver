@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#059669">
+  <title>Zarurat — Admin panel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23059669'/><text x='16' y='22' font-size='16' font-family='Arial' font-weight='800' fill='white' text-anchor='middle'>Z</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .adm-login { max-width: 400px; margin: 60px auto; padding: 28px; }
+    .adm-login h1 { margin-bottom: 4px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tabs button { border: 1px solid var(--line); background: #fff; padding: 9px 16px; border-radius: 12px; font-weight: 700; color: var(--text-2); cursor: pointer; }
+    .tabs button.active { background: var(--text); border-color: var(--text); color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat { padding: 16px 18px; }
+    .stat .k { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .stat .v { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+    .stat .s { font-size: 12.5px; color: var(--muted); }
+    .stat.hl .v { color: var(--brand); }
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 860px) { .panels { grid-template-columns: 1fr; } }
+    .panel { padding: 18px 20px; }
+    .panel h2 { font-size: 16px; margin-bottom: 14px; }
+    .wide { grid-column: 1 / -1; }
+    .chart { display: flex; align-items: flex-end; gap: 3px; height: 170px; padding-top: 18px; }
+    .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; }
+    .chart .bar { width: 100%; background: var(--brand-2); border-radius: 4px 4px 0 0; min-height: 2px; }
+    .chart .bar.zero { background: var(--line); }
+    .chart .n { font-size: 10.5px; font-weight: 700; color: var(--text-2); margin-bottom: 2px; }
+    .chart-x { display: flex; gap: 3px; margin-top: 6px; font-size: 10.5px; color: var(--muted); }
+    .chart-x span { flex: 1; text-align: center; overflow: hidden; }
+    .hbar { display: grid; grid-template-columns: 140px 1fr 44px; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+    .hbar .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hbar .track { background: #f1f5f9; border-radius: 6px; height: 12px; overflow: hidden; }
+    .hbar .fill { background: var(--brand-2); height: 100%; border-radius: 6px; }
+    .hbar .num { text-align: right; font-weight: 800; }
+    .period { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .period th, .period td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+    .period th:first-child, .period td:first-child { text-align: left; }
+    .period td { font-weight: 700; }
+    .tbl-wrap { overflow-x: auto; }
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .tbl th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
+    .tbl th.sorted { color: var(--brand-dark); }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .tbl tr:hover td { background: #f8faf9; }
+    .tbl td.num, .tbl th.num { text-align: right; }
+    .tbl .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #eef2f0; }
+    .tbl .title { max-width: 280px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+    .filters { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filters input { flex: 1; min-width: 200px; }
+    .filters select { width: auto; min-width: 160px; }
+    .linkbtn { background: none; border: 0; color: var(--brand-dark); font-weight: 700; cursor: pointer; padding: 0; font-size: inherit; }
+    .btn.sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/admin" class="logo">
+        <span class="logo-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </span>
+        <span class="logo-text"><b>Zarurat</b> admin</span>
+      </a>
+      <nav id="nav" class="nav"></nav>
+    </div>
+  </header>
+
+  <main id="app"></main>
+  <div id="toast" class="toast"></div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

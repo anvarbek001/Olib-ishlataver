@@ -67,6 +67,11 @@ db.exec(`
     read_at INTEGER
   );
   CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, id);
+
+  CREATE TABLE IF NOT EXISTS admin_sessions (
+    token TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL
+  );
 `);
 
 function transaction(fn) {

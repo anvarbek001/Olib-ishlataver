@@ -111,6 +111,7 @@ if systemctl is-active --quiet $APP; then
   echo "✅ Tayyor!"
   if [ -n "$DOMAIN" ]; then echo "   Sayt: https://$DOMAIN"; else echo "   Sayt: http://$(curl -s4 ifconfig.me || hostname -I | awk '{print $1}')"; fi
   echo "   Baza va rasmlar: $DATA_DIR"
+  echo "   Admin panel: /admin  (login: admin, parol: cat $DATA_DIR/admin-password.txt)"
   echo "   Loglar: journalctl -u $APP -f"
 else
   echo "❌ Server ishga tushmadi. Sababini ko'rish: journalctl -u $APP -n 50"

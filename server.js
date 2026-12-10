@@ -7,7 +7,7 @@ const cookieParser = require('cookie-parser');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const { Server } = require('socket.io');
-const { db, transaction, UPLOAD_DIR } = require('./db');
+const { db, transaction, DATA_DIR, UPLOAD_DIR } = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const COOKIE = 'sid';
@@ -24,6 +24,7 @@ const io = new Server(server);
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 
@@ -414,6 +415,163 @@ app.post('/api/chats/:id/messages', auth, (req, res) => {
 
 app.get('/api/unread', auth, (req, res) => {
   res.json({ count: q.unreadCount.get(req.user.id).n });
+});
+
+// ---------- Admin ----------
+// Login: ADMIN_LOGIN (standart "admin"). Parol: ADMIN_PASSWORD; berilmagan bo'lsa birinchi ishga
+// tushganda tasodifiy parol yaratilib DATA_DIR/admin-password.txt ga yoziladi va logga chiqariladi.
+const ADMIN_COOKIE = 'aid';
+const ADMIN_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const ADMIN_LOGIN = process.env.ADMIN_LOGIN || 'admin';
+const ADMIN_PASSWORD = (() => {
+  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
+  const file = path.join(DATA_DIR, 'admin-password.txt');
+  let pass = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : '';
+  if (!pass) {
+    pass = crypto.randomBytes(9).toString('base64url');
+    fs.writeFileSync(file, pass + '\n', { mode: 0o600 });
+  }
+  console.log(`Admin panel: /admin  login: ${ADMIN_LOGIN}  parol: ${file} faylida`);
+  return pass;
+})();
+
+const sha = (v) => crypto.createHash('sha256').update(String(v)).digest();
+const safeEqual = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
+
+const aq = {
+  insertSession: db.prepare('INSERT INTO admin_sessions (token, created_at) VALUES (?, ?)'),
+  session: db.prepare('SELECT created_at FROM admin_sessions WHERE token = ?'),
+  deleteSession: db.prepare('DELETE FROM admin_sessions WHERE token = ?'),
+  purgeSessions: db.prepare('DELETE FROM admin_sessions WHERE created_at < ?'),
+};
+
+function isAdmin(req) {
+  const token = req.cookies[ADMIN_COOKIE];
+  const s = token && aq.session.get(token);
+  return Boolean(s && Date.now() - s.created_at < ADMIN_SESSION_MS);
+}
+function adminAuth(req, res, next) {
+  if (!isAdmin(req)) return bad(res, 'Admin sifatida kiring', 401);
+  next();
+}
+
+app.post('/api/admin/login', (req, res) => {
+  if (tooManyFails(req.ip)) {
+    return bad(res, "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring", 429);
+  }
+  const okLogin = safeEqual(req.body.login ?? '', ADMIN_LOGIN);
+  const okPass = safeEqual(req.body.password ?? '', ADMIN_PASSWORD);
+  if (!okLogin || !okPass) {
+    recordFail(req.ip);
+    return bad(res, "Login yoki parol noto'g'ri");
+  }
+  aq.purgeSessions.run(Date.now() - ADMIN_SESSION_MS);
+  const token = crypto.randomBytes(32).toString('hex');
+  aq.insertSession.run(token, Date.now());
+  res.cookie(ADMIN_COOKIE, token, {
+    httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: ADMIN_SESSION_MS,
+  });
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  const token = req.cookies[ADMIN_COOKIE];
+  if (token) aq.deleteSession.run(token);
+  res.clearCookie(ADMIN_COOKIE);
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/me', (req, res) => res.json({ admin: isAdmin(req) }));
+
+app.get('/api/admin/stats', adminAuth, (req, res) => {
+  // tz — brauzerning UTC'dan farqi (daqiqada), kunlarni foydalanuvchi vaqti bo'yicha sanash uchun
+  const tz = Math.max(-840, Math.min(840, parseInt(req.query.tz, 10) || 0)) * 60000;
+  const DAY = 86400000;
+  const now = Date.now();
+  const todayStart = Math.floor((now + tz) / DAY) * DAY - tz;
+  const count = (sql, ...p) => db.prepare(sql).get(...p).n;
+
+  const totals = {
+    users: count('SELECT COUNT(*) AS n FROM users'),
+    items: count('SELECT COUNT(*) AS n FROM items'),
+    active: count("SELECT COUNT(*) AS n FROM items WHERE status = 'active'"),
+    given: count("SELECT COUNT(*) AS n FROM items WHERE status = 'given'"),
+    images: count('SELECT COUNT(*) AS n FROM item_images'),
+    chats: count('SELECT COUNT(*) AS n FROM conversations WHERE EXISTS (SELECT 1 FROM messages WHERE conversation_id = conversations.id)'),
+    messages: count('SELECT COUNT(*) AS n FROM messages'),
+    posters: count('SELECT COUNT(DISTINCT user_id) AS n FROM items'),
+  };
+  const since = (table, from) => count(`SELECT COUNT(*) AS n FROM ${table} WHERE created_at >= ?`, from);
+  const periods = { today: todayStart, week: todayStart - 6 * DAY, month: todayStart - 29 * DAY };
+  const recent = {};
+  for (const [k, from] of Object.entries(periods)) {
+    recent[k] = { items: since('items', from), users: since('users', from), messages: since('messages', from) };
+  }
+
+  const dayOf = `CAST((created_at + ${tz}) / ${DAY} AS INTEGER)`;
+  const daily = (table) => Object.fromEntries(
+    db.prepare(`SELECT ${dayOf} AS d, COUNT(*) AS n FROM ${table} WHERE created_at >= ? GROUP BY d`)
+      .all(periods.month).map((r) => [r.d, r.n])
+  );
+  const itemsDaily = daily('items');
+  const usersDaily = daily('users');
+  const firstDay = Math.floor((periods.month + tz) / DAY);
+  const days = Array.from({ length: 30 }, (_, i) => ({
+    date: (firstDay + i) * DAY - tz,
+    items: itemsDaily[firstDay + i] || 0,
+    users: usersDaily[firstDay + i] || 0,
+  }));
+
+  const group = (col) => db.prepare(
+    `SELECT ${col} AS name, COUNT(*) AS n, SUM(status = 'given') AS given
+     FROM items GROUP BY ${col} ORDER BY n DESC`
+  ).all();
+
+  const users = db.prepare(
+    `SELECT u.id, u.name, u.phone, u.created_at,
+       COUNT(i.id) AS items,
+       COALESCE(SUM(i.status = 'active'), 0) AS active,
+       COALESCE(SUM(i.status = 'given'), 0) AS given,
+       MAX(i.created_at) AS last_item_at,
+       (SELECT COUNT(*) FROM messages m WHERE m.sender_id = u.id) AS messages
+     FROM users u LEFT JOIN items i ON i.user_id = u.id
+     GROUP BY u.id ORDER BY items DESC, u.id DESC`
+  ).all();
+
+  res.json({ totals, recent, days, categories: group('category'), regions: group('region'), users });
+});
+
+app.get('/api/admin/items', adminAuth, (req, res) => {
+  const where = [];
+  const params = [];
+  const search = str(req.query.q, 100);
+  if (search) {
+    where.push('(i.title LIKE ? OR i.description LIKE ? OR i.address LIKE ? OR u.name LIKE ? OR i.phone LIKE ?)');
+    const like = `%${search}%`;
+    params.push(like, like, like, like, like);
+  }
+  if (req.query.user) { where.push('i.user_id = ?'); params.push(Number(req.query.user)); }
+  if (['active', 'given'].includes(req.query.status)) { where.push('i.status = ?'); params.push(req.query.status); }
+  const page = Math.max(0, parseInt(req.query.page, 10) || 0);
+  const size = 30;
+  const rows = db.prepare(
+    `SELECT i.id, i.title, i.category, i.region, i.status, i.phone, i.created_at, i.user_id,
+       u.name AS owner_name,
+       (SELECT filename FROM item_images WHERE item_id = i.id ORDER BY position LIMIT 1) AS cover
+     FROM items i JOIN users u ON u.id = i.user_id
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+     ORDER BY i.id DESC LIMIT ${size + 1} OFFSET ${page * size}`
+  ).all(...params);
+  res.json({ items: rows.slice(0, size), hasMore: rows.length > size });
+});
+
+app.delete('/api/admin/items/:id', adminAuth, (req, res) => {
+  const item = q.itemById.get(Number(req.params.id));
+  if (!item) return bad(res, "E'lon topilmadi", 404);
+  const files = q.imagesByItem.all(item.id).map((r) => r.filename);
+  q.deleteItem.run(item.id);
+  removeFiles(files);
+  res.json({ ok: true });
 });
 
 // ---------- Errors ----------
