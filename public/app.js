@@ -374,7 +374,7 @@ const authSide = `
       <li><span>💬</span> Jonli chat va qo'ng'iroq</li>
       <li><span>🔒</span> Bir marta kirasiz — doim tizimdasiz</li>
     </ul>
-    <div class="small" style="opacity:.8">Olib ishlataver — yaxshilik ulashish platformasi</div>
+    <div class="small" style="opacity:.8">Zarurat — yaxshilik ulashish platformasi</div>
   </div>`;
 
 function viewLogin() {

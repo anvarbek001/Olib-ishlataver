@@ -1,5 +1,5 @@
 {
-  "name": "olib-ishlataver",
+  "name": "zarurat",
   "version": "1.0.0",
   "description": "Ortiqcha narsalarni bepul berish va olish platformasi",
   "main": "server.js",

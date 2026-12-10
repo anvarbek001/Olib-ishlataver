@@ -1,4 +1,4 @@
-# ♻️ Olib ishlataver — keraksizini ber, keraklisini ol
+# ♻️ Zarurat — keraksizini ber, keraklisini ol
 
 Odamlar o'zidagi keraksiz narsalarni rasm, nom, telefon va aniq manzil bilan joylaydi.
 Kerakli odam telefon qiladi yoki sayt ichidagi chat orqali yozib, narsani oladi.

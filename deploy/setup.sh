@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Olib ishlataver — Ubuntu serverga o'rnatish / yangilash skripti.
+# Zarurat — Ubuntu serverga o'rnatish / yangilash skripti.
 #
 # Ishlatish (kod papkasi ichida, root sifatida):
 #   bash deploy/setup.sh                 # domen yo'q, sayt http://SERVER_IP da ochiladi
@@ -41,7 +41,7 @@ chown -R $APP:$APP "$APP_DIR" "$DATA_DIR"
 echo "==> systemd xizmati"
 cat > /etc/systemd/system/$APP.service <<EOF
 [Unit]
-Description=Olib ishlataver
+Description=Zarurat
 After=network.target
 
 [Service]
