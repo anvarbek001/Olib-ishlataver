@@ -8,14 +8,16 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "dev": "node --watch --disable-warning=ExperimentalWarning server.js"
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --watch --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js",
+    "migrate:sqlite": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/sqlite-to-pg.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "express": "^4.22.3",
     "multer": "^2.5.0",
+    "pg": "^8.23.1",
     "socket.io": "^4.8.4"
   }
 }

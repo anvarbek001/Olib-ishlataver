@@ -5,13 +5,22 @@
 #   bash deploy/setup.sh                 # domen yo'q, sayt http://SERVER_IP da ochiladi
 #   bash deploy/setup.sh misol.uz        # domen bilan, HTTPS sertifikati avtomatik olinadi
 #
+# Baza — PostgreSQL:
+#   * Hech narsa bermasangiz, PostgreSQL shu serverning o'ziga o'rnatiladi va baza yaratiladi.
+#   * Tayyor (masalan UzCloud'dagi boshqariladigan) bazadan foydalanish uchun:
+#       DATABASE_URL='postgres://user:parol@host:5432/baza' bash deploy/setup.sh misol.uz
+#     SSL talab qilinsa:  DATABASE_SSL=true DATABASE_URL='...' bash deploy/setup.sh misol.uz
+#   Sozlamalar /etc/olib-ishlataver.env da saqlanadi — keyingi yangilashlarda qayta berish shart emas.
+#
 # Qayta ishga tushirsangiz — kodni yangilaydi. Baza va rasmlarga tegmaydi.
 set -euo pipefail
 
 DOMAIN="${1:-}"
 APP=olib-ishlataver
+APP_DB=olib_ishlataver
 APP_DIR=/opt/$APP
 DATA_DIR=/var/lib/$APP
+ENV_FILE=/etc/$APP.env
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Root sifatida ishga tushiring: sudo bash deploy/setup.sh"; exit 1; fi
@@ -20,7 +29,7 @@ if [ "$(id -u)" -ne 0 ]; then echo "Root sifatida ishga tushiring: sudo bash dep
 echo "==> Kerakli dasturlar"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl nginx rsync ca-certificates
+apt-get install -y curl nginx rsync ca-certificates openssl sudo
 NODE_MAJOR=$(command -v node >/dev/null && node -p 'process.versions.node.split(".")[0]' || echo 0)
 if [ "$NODE_MAJOR" -lt 22 ]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
@@ -38,19 +47,59 @@ cd "$APP_DIR"
 npm ci --omit=dev --no-audit --no-fund
 chown -R $APP:$APP "$APP_DIR" "$DATA_DIR"
 
+echo "==> PostgreSQL"
+# Avvalgi sozlamalarni o'qish (yangilashda DATABASE_URL qayta berilmasa ham bo'ladi)
+OLD_URL=""; OLD_SSL=""
+if [ -f "$ENV_FILE" ]; then
+  OLD_URL=$(sed -n 's/^DATABASE_URL=//p' "$ENV_FILE")
+  OLD_SSL=$(sed -n 's/^DATABASE_SSL=//p' "$ENV_FILE")
+fi
+DB_URL="${DATABASE_URL:-$OLD_URL}"
+DB_SSL="${DATABASE_SSL:-$OLD_SSL}"
+if [ -z "$DB_URL" ]; then
+  # Tashqi baza berilmagan — PostgreSQL'ni shu serverning o'ziga o'rnatamiz
+  apt-get install -y postgresql
+  systemctl enable --now postgresql
+  DB_PASS=$(openssl rand -hex 16)
+  if sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='$APP_DB'" | grep -q 1; then
+    sudo -u postgres psql -qc "ALTER ROLE $APP_DB WITH LOGIN PASSWORD '$DB_PASS'"
+  else
+    sudo -u postgres psql -qc "CREATE ROLE $APP_DB WITH LOGIN PASSWORD '$DB_PASS'"
+  fi
+  if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='$APP_DB'" | grep -q 1; then
+    sudo -u postgres psql -qc "CREATE DATABASE $APP_DB OWNER $APP_DB ENCODING 'UTF8' TEMPLATE template0"
+  fi
+  DB_URL="postgres://$APP_DB:$DB_PASS@127.0.0.1:5432/$APP_DB"
+  DB_SSL=""
+fi
+( umask 077; printf '%s\n' \
+  "NODE_ENV=production" \
+  "PORT=3000" \
+  "DATA_DIR=$DATA_DIR" \
+  "DATABASE_URL=$DB_URL" \
+  "DATABASE_SSL=$DB_SSL" > "$ENV_FILE" )
+chown root:$APP "$ENV_FILE"; chmod 640 "$ENV_FILE"
+
+# Eski SQLite bazasi bo'lsa — ma'lumotlarni PostgreSQL'ga bir marta ko'chiramiz
+if [ -f "$DATA_DIR/app.db" ]; then
+  echo "==> Eski SQLite ma'lumotlarini PostgreSQL'ga ko'chirish"
+  ( set -a; . "$ENV_FILE"; set +a
+    node --disable-warning=ExperimentalWarning scripts/sqlite-to-pg.js "$DATA_DIR/app.db" )
+  mv "$DATA_DIR/app.db" "$DATA_DIR/app.db.migrated"
+  rm -f "$DATA_DIR/app.db-wal" "$DATA_DIR/app.db-shm"
+fi
+
 echo "==> systemd xizmati"
 cat > /etc/systemd/system/$APP.service <<EOF
 [Unit]
 Description=Zarurat
-After=network.target
+After=network.target postgresql.service
 
 [Service]
 User=$APP
 WorkingDirectory=$APP_DIR
 ExecStart=$(command -v node) --disable-warning=ExperimentalWarning server.js
-Environment=NODE_ENV=production
-Environment=PORT=3000
-Environment=DATA_DIR=$DATA_DIR
+EnvironmentFile=$ENV_FILE
 Restart=always
 RestartSec=3
 
@@ -110,7 +159,8 @@ if systemctl is-active --quiet $APP; then
   echo
   echo "✅ Tayyor!"
   if [ -n "$DOMAIN" ]; then echo "   Sayt: https://$DOMAIN"; else echo "   Sayt: http://$(curl -s4 ifconfig.me || hostname -I | awk '{print $1}')"; fi
-  echo "   Baza va rasmlar: $DATA_DIR"
+  echo "   Baza: PostgreSQL (ulanish sozlamasi: $ENV_FILE)"
+  echo "   Rasmlar: $DATA_DIR/uploads"
   echo "   Admin panel: /admin  (login: admin, parol: cat $DATA_DIR/admin-password.txt)"
   echo "   Loglar: journalctl -u $APP -f"
 else
