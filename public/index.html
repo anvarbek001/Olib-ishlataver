@@ -22,21 +22,23 @@
         <span class="logo-text"><b>Zarurat</b></span>
       </a>
       <nav id="nav" class="nav"></nav>
+      <select id="lang" class="lang-select" aria-label="Til / Язык / Language"></select>
     </div>
   </header>
 
   <main id="app"></main>
 
   <footer class="footer">
-    <div><b>Zarurat</b> — keraksizini ber, keraklisini ol. Hammasi bepul.</div>
-    <div class="muted">Narsani olishda ehtiyot bo'ling: oldindan pul so'ragan odamga to'lamang.</div>
-    <div><a href="#/feedback">Takliflar va kamchiliklar</a></div>
+    <div><b>Zarurat</b> — <span data-i18n>keraksizini ber, keraklisini ol. Hammasi bepul.</span></div>
+    <div class="muted" data-i18n>Narsani olishda ehtiyot bo'ling: oldindan pul so'ragan odamga to'lamang.</div>
+    <div><a href="#/feedback" data-i18n>Takliflar va kamchiliklar</a></div>
   </footer>
 
   <nav id="tabbar" class="tabbar"></nav>
   <div id="toast" class="toast"></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

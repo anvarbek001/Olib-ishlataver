@@ -72,10 +72,10 @@ const img = (f) => (f ? `/uploads/${encodeURIComponent(f)}` : '');
 const initial = (name) => esc(String(name || '?').trim().charAt(0).toUpperCase());
 const regionOptions = (selected, placeholder) =>
   `<option value="">${placeholder}</option>` +
-  REGIONS.map((v) => `<option ${v === selected ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  REGIONS.map((v) => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(t(v))}</option>`).join('');
 
 async function api(url, opts = {}) {
-  const o = { ...opts, headers: { ...(opts.headers || {}) } };
+  const o = { ...opts, headers: { 'X-Lang': lang, ...(opts.headers || {}) } };
   if (o.body && !(o.body instanceof FormData)) {
     o.headers['Content-Type'] = 'application/json';
     o.body = JSON.stringify(o.body);
@@ -83,7 +83,7 @@ async function api(url, opts = {}) {
   const r = await fetch(url, o);
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && me) { me = null; renderNav(); }
-  if (!r.ok) throw new Error(data.error || 'Xatolik yuz berdi');
+  if (!r.ok) throw new Error(data.error || t('Xatolik yuz berdi'));
   return data;
 }
 
@@ -97,13 +97,13 @@ function toast(text) {
 
 function timeAgo(ts) {
   const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return 'hozirgina';
-  if (s < 3600) return `${Math.floor(s / 60)} daqiqa oldin`;
-  if (s < 86400) return `${Math.floor(s / 3600)} soat oldin`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)} kun oldin`;
-  return new Date(ts).toLocaleDateString('uz-UZ');
+  if (s < 60) return t('hozirgina');
+  if (s < 3600) return t('{n} daqiqa oldin', { n: Math.floor(s / 60) });
+  if (s < 86400) return t('{n} soat oldin', { n: Math.floor(s / 3600) });
+  if (s < 86400 * 7) return t('{n} kun oldin', { n: Math.floor(s / 86400) });
+  return new Date(ts).toLocaleDateString(LOCALE[lang]);
 }
-const clock = (ts) => new Date(ts).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+const clock = (ts) => new Date(ts).toLocaleTimeString(LOCALE[lang], { hour: '2-digit', minute: '2-digit' });
 
 function formatPhone(p) {
   const m = String(p).match(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/);
@@ -140,22 +140,22 @@ function renderNav() {
   const badge = unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : '';
 
   nav.innerHTML = me ? `
-      <a href="#/" class="${act(/^#\/?$/)}">${icon('home')} Bosh sahifa</a>
-      <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge} Xabarlar</a>
-      <a href="#/my" class="${act(/^#\/my/)}">${icon('user')} Profil</a>
-      <a href="#/feedback" class="${act(/^#\/feedback/)}" title="Takliflar va kamchiliklar">${icon('feedback')} Taklif</a>
-      <a href="#/new" class="btn">${icon('plus')} Narsa berish</a>` : `
-      <a href="#/" class="${act(/^#\/?$/)}">${icon('home')} Bosh sahifa</a>
-      <a href="#/feedback" class="${act(/^#\/feedback/)}" title="Takliflar va kamchiliklar">${icon('feedback')} Taklif</a>
-      <a href="#/login" class="${act(/^#\/(login|register)/)}">${icon('user')} Kirish</a>
-      <a href="#/new" class="btn">${icon('plus')} Narsa berish</a>`;
+      <a href="#/" class="${act(/^#\/?$/)}">${icon('home')} ${t("Bosh sahifa")}</a>
+      <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge} ${t("Xabarlar")}</a>
+      <a href="#/my" class="${act(/^#\/my/)}">${icon('user')} ${t("Profil")}</a>
+      <a href="#/feedback" class="${act(/^#\/feedback/)}" title="${t("Takliflar va kamchiliklar")}">${icon('feedback')} ${t("Taklif")}</a>
+      <a href="#/new" class="btn">${icon('plus')} ${t("Narsa berish")}</a>` : `
+      <a href="#/" class="${act(/^#\/?$/)}">${icon('home')} ${t("Bosh sahifa")}</a>
+      <a href="#/feedback" class="${act(/^#\/feedback/)}" title="${t("Takliflar va kamchiliklar")}">${icon('feedback')} ${t("Taklif")}</a>
+      <a href="#/login" class="${act(/^#\/(login|register)/)}">${icon('user')} ${t("Kirish")}</a>
+      <a href="#/new" class="btn">${icon('plus')} ${t("Narsa berish")}</a>`;
 
   tabbar.innerHTML = `
-    <a href="#/" class="${act(/^#\/?$/)}">${icon('home')}Asosiy</a>
-    <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge}Xabarlar</a>
+    <a href="#/" class="${act(/^#\/?$/)}">${icon('home')}${t("Asosiy")}</a>
+    <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge}${t("Xabarlar")}</a>
     <a href="#/new" class="plus"><span class="circle">${icon('plus')}</span></a>
-    <a href="#/my" class="${act(/^#\/my$/)}">${icon('box')}E'lonlarim</a>
-    <a href="${me ? '#/my' : '#/login'}" class="${act(/^#\/(login|register)/)}">${icon('user')}${me ? 'Profil' : 'Kirish'}</a>`;
+    <a href="#/my" class="${act(/^#\/my$/)}">${icon('box')}${t("E'lonlarim")}</a>
+    <a href="${me ? '#/my' : '#/login'}" class="${act(/^#\/(login|register)/)}">${icon('user')}${me ? t('Profil') : t('Kirish')}</a>`;
 }
 
 async function refreshUnread() {
@@ -174,7 +174,7 @@ socket.on('message', (m) => {
     appendMessage(m);
     if (m.sender_id !== me.id) api(`/api/chats/${m.conversation_id}/read`, { method: 'POST' }).catch(() => {});
   } else if (m.sender_id !== me?.id) {
-    toast('Yangi xabar keldi');
+    toast(t('Yangi xabar keldi'));
     refreshUnread();
     if (location.hash === '#/chats') viewChats();
   }
@@ -193,44 +193,44 @@ async function viewHome() {
     ${filtered ? '' : `
     <section class="hero">
       <div class="hero-content">
-        <div class="pill">${icon('recycle')} 100% bepul platforma</div>
-        <h1>Keraksizini ber,<br><span>keraklisini ol.</span></h1>
-        <p>Uyingizdagi ortiqcha narsalar kimgadir juda kerak. Bepul joylang — kerakli odam o'zi qo'ng'iroq qiladi yoki yozadi.</p>
+        <div class="pill">${icon('recycle')} ${t("100% bepul platforma")}</div>
+        <h1>${t("Keraksizini ber,")}<br><span>${t("keraklisini ol.")}</span></h1>
+        <p>${t("Uyingizdagi ortiqcha narsalar kimgadir juda kerak. Bepul joylang — kerakli odam o'zi qo'ng'iroq qiladi yoki yozadi.")}</p>
         <form class="hero-search" id="heroSearch">
-          <input name="q" placeholder="Masalan: kurtka, beshik, kitob..." autocomplete="off">
-          <button class="btn">${icon('search')}<span class="lbl-t">Qidirish</span></button>
+          <input name="q" placeholder="${t("Masalan: kurtka, beshik, kitob...")}" autocomplete="off">
+          <button class="btn">${icon('search')}<span class="lbl-t">${t("Qidirish")}</span></button>
         </form>
         <div class="hero-steps">
-          <div><b>1</b> Rasmga oling</div>
-          <div><b>2</b> E'lon joylang</div>
-          <div><b>3</b> Egasiga yetkazing</div>
+          <div><b>1</b> ${t("Rasmga oling")}</div>
+          <div><b>2</b> ${t("E'lon joylang")}</div>
+          <div><b>3</b> ${t("Egasiga yetkazing")}</div>
         </div>
       </div>
     </section>`}
 
     ${filtered ? `
     <form class="hero-search" id="heroSearch" style="max-width:none;margin-bottom:16px;border:1px solid var(--line)">
-      <input name="q" placeholder="Nima qidiryapsiz?" value="${esc(filters.q)}" autocomplete="off">
-      <button class="btn">${icon('search')}<span class="lbl-t">Qidirish</span></button>
+      <input name="q" placeholder="${t("Nima qidiryapsiz?")}" value="${esc(filters.q)}" autocomplete="off">
+      <button class="btn">${icon('search')}<span class="lbl-t">${t("Qidirish")}</span></button>
     </form>` : ''}
 
     <div class="chips" id="chips">
-      <button class="chip ${filters.category ? '' : 'active'}" data-c="">${icon('grid')} Hammasi</button>
+      <button class="chip ${filters.category ? '' : 'active'}" data-c="">${icon('grid')} ${t("Hammasi")}</button>
       ${CATEGORIES.map(([c, e]) =>
-        `<button class="chip ${filters.category === c ? 'active' : ''}" data-c="${esc(c)}">${icon(e)} ${esc(c)}</button>`).join('')}
+        `<button class="chip ${filters.category === c ? 'active' : ''}" data-c="${esc(c)}">${icon(e)} ${esc(t(c))}</button>`).join('')}
     </div>
 
     <div class="toolbar">
-      <h2>${filters.q ? `«${esc(filters.q)}» bo'yicha natijalar` : "So'nggi e'lonlar"}</h2>
-      <select id="region">${regionOptions(filters.region, "Butun O'zbekiston")}</select>
+      <h2>${filters.q ? t("«{q}» bo'yicha natijalar", { q: esc(filters.q) }) : t("So'nggi e'lonlar")}</h2>
+      <select id="region">${regionOptions(filters.region, t("Butun O'zbekiston"))}</select>
     </div>
-    ${filtered ? `<div class="search-info"><button class="clear" id="clear">${icon('x')} Filtrlarni tozalash</button></div>` : ''}
+    ${filtered ? `<div class="search-info"><button class="clear" id="clear">${icon('x')} ${t("Filtrlarni tozalash")}</button></div>` : ''}
 
     <div class="grid" id="grid">${'<div class="tile card sk"><div class="media"></div><div class="info"><div class="skeleton" style="height:14px;width:40%"></div><div class="skeleton" style="height:16px"></div><div class="skeleton" style="height:12px;width:60%"></div></div></div>'.repeat(8)}</div>
-    <div class="center" style="margin-top:22px"><button class="btn ghost" id="more" hidden>Yana ko'rsatish</button></div>
+    <div class="center" style="margin-top:22px"><button class="btn ghost" id="more" hidden>${t("Yana ko'rsatish")}</button></div>
     <a class="fb-cta card" href="#/feedback">
       <span class="ic">${icon('feedback')}</span>
-      <span class="grow"><b>Taklif yoki kamchilik bormi?</b><span class="small muted">Saytni yaxshilashga yordam bering — fikringizni yozing.</span></span>
+      <span class="grow"><b>${t("Taklif yoki kamchilik bormi?")}</b><span class="small muted">${t("Saytni yaxshilashga yordam bering — fikringizni yozing.")}</span></span>
       ${icon('right')}
     </a>`;
 
@@ -245,8 +245,8 @@ async function viewHome() {
     grid.insertAdjacentHTML('beforeend', items.map(tile).join(''));
     if (reset && !items.length) {
       grid.outerHTML = filtered
-        ? `<div class="empty card"><div class="big">${icon('search')}</div><h2>Hech narsa topilmadi</h2>Boshqa so'z yoki hududni sinab ko'ring.</div>`
-        : `<div class="empty card"><div class="big">${icon('gift')}</div><h2>Hozircha e'lonlar yo'q</h2>Birinchi bo'lib keraksiz narsangizni bering!<br><a href="#/new" class="btn">${icon('plus')} Narsa berish</a></div>`;
+        ? `<div class="empty card"><div class="big">${icon('search')}</div><h2>${t("Hech narsa topilmadi")}</h2>${t("Boshqa so'z yoki hududni sinab ko'ring.")}</div>`
+        : `<div class="empty card"><div class="big">${icon('gift')}</div><h2>${t("Hozircha e'lonlar yo'q")}</h2>${t("Birinchi bo'lib keraksiz narsangizni bering!")}<br><a href="#/new" class="btn">${icon('plus')} ${t("Narsa berish")}</a></div>`;
     }
     more.hidden = !hasMore;
     page++;
@@ -273,12 +273,12 @@ function tile(it) {
     <a class="tile card" href="#/item/${it.id}">
       <div class="media">
         <img src="${img(it.cover)}" alt="" loading="lazy">
-        <span class="free-badge">BEPUL</span>
+        <span class="free-badge">${t("BEPUL")}</span>
       </div>
       <div class="info">
-        ${it.category ? `<div class="cat">${catIcon(it.category)} ${esc(it.category)}</div>` : ''}
+        ${it.category ? `<div class="cat">${catIcon(it.category)} ${esc(t(it.category))}</div>` : ''}
         <div class="title">${esc(it.title)}</div>
-        <div class="meta">${icon('pin')}<span>${esc(it.region || it.address)} · ${timeAgo(it.created_at)}</span></div>
+        <div class="meta">${icon('pin')}<span>${esc(it.region ? t(it.region) : it.address)} · ${timeAgo(it.created_at)}</span></div>
       </div>
     </a>`;
 }
@@ -291,7 +291,7 @@ async function viewItem(id) {
   let idx = 0;
 
   app.innerHTML = `
-    <a class="back" href="javascript:history.length>1?history.back():location.hash='#/'">${icon('left')} Orqaga</a>
+    <a class="back" href="javascript:history.length>1?history.back():location.hash='#/'">${icon('left')} ${t("Orqaga")}</a>
     <div class="item-page">
       <div class="gallery">
         <img class="main" id="mainImg" src="${img(imgs[0])}" alt="">
@@ -305,42 +305,42 @@ async function viewItem(id) {
 
       <div class="details card">
         <div class="tags">
-          ${item.category ? `<span class="tag">${catIcon(item.category)} ${esc(item.category)}</span>` : ''}
-          ${given ? `<span class="tag gray">${icon('check')} Berib bo'lingan</span>` : ''}
+          ${item.category ? `<span class="tag">${catIcon(item.category)} ${esc(t(item.category))}</span>` : ''}
+          ${given ? `<span class="tag gray">${icon('check')} ${t("Berib bo'lingan")}</span>` : ''}
         </div>
         <h1>${esc(item.title)}</h1>
-        <div class="price">${given ? '<span class="muted">Berildi</span>' : 'Bepul'}</div>
+        <div class="price">${given ? `<span class="muted">${t('Berildi')}</span>` : t('Bepul')}</div>
         ${item.description ? `<div class="desc">${esc(item.description)}</div>` : ''}
 
         <div class="facts">
-          <div class="fact"><div class="ic">${icon('map')}</div><div><div class="k">Hudud</div><div class="v">${esc(item.region || '—')}</div></div></div>
-          <div class="fact"><div class="ic">${icon('pin')}</div><div><div class="k">Aniq manzil</div><div class="v">${esc(item.address)}</div></div></div>
-          <div class="fact"><div class="ic">${icon('phone')}</div><div><div class="k">Telefon</div><div class="v"><a href="tel:${esc(item.phone)}">${esc(formatPhone(item.phone))}</a></div></div></div>
-          <div class="fact"><div class="ic">${icon('clock')}</div><div><div class="k">Joylangan</div><div class="v">${timeAgo(item.created_at)}</div></div></div>
+          <div class="fact"><div class="ic">${icon('map')}</div><div><div class="k">${t("Hudud")}</div><div class="v">${esc(item.region ? t(item.region) : '—')}</div></div></div>
+          <div class="fact"><div class="ic">${icon('pin')}</div><div><div class="k">${t("Aniq manzil")}</div><div class="v">${esc(item.address)}</div></div></div>
+          <div class="fact"><div class="ic">${icon('phone')}</div><div><div class="k">${t("Telefon")}</div><div class="v"><a href="tel:${esc(item.phone)}">${esc(formatPhone(item.phone))}</a></div></div></div>
+          <div class="fact"><div class="ic">${icon('clock')}</div><div><div class="k">${t("Joylangan")}</div><div class="v">${timeAgo(item.created_at)}</div></div></div>
         </div>
 
         <div class="owner">
           <div class="avatar">${initial(item.owner_name)}</div>
-          <div><div class="k small muted">Beruvchi</div><b>${esc(item.owner_name)}</b></div>
+          <div><div class="k small muted">${t("Beruvchi")}</div><b>${esc(item.owner_name)}</b></div>
         </div>
 
         <div class="actions">
           ${item.is_mine ? `
-            <button class="btn lg ${given ? '' : 'secondary'}" id="toggle">${icon(given ? 'tag' : 'check')} ${given ? 'Qayta faollashtirish' : 'Berildi deb belgilash'}</button>
-            <a class="btn ghost lg" href="#/edit/${item.id}">${icon('edit')} Tahrirlash</a>
+            <button class="btn lg ${given ? '' : 'secondary'}" id="toggle">${icon(given ? 'tag' : 'check')} ${given ? t('Qayta faollashtirish') : t('Berildi deb belgilash')}</button>
+            <a class="btn ghost lg" href="#/edit/${item.id}">${icon('edit')} ${t("Tahrirlash")}</a>
             <div class="two">
-              <button class="btn ghost" id="share">${icon('share')} Ulashish</button>
-              <button class="btn danger" id="del">${icon('trash')} O'chirish</button>
+              <button class="btn ghost" id="share">${icon('share')} ${t("Ulashish")}</button>
+              <button class="btn danger" id="del">${icon('trash')} ${t("O'chirish")}</button>
             </div>
           ` : `
-            <a class="btn lg" href="tel:${esc(item.phone)}">${icon('phone')} Qo'ng'iroq qilish</a>
+            <a class="btn lg" href="tel:${esc(item.phone)}">${icon('phone')} ${t("Qo'ng'iroq qilish")}</a>
             <div class="two">
-              <button class="btn secondary lg" id="write">${icon('chat')} Sayt orqali yozish</button>
-              <button class="btn ghost icon" id="share" title="Ulashish">${icon('share')}</button>
+              <button class="btn secondary lg" id="write">${icon('chat')} ${t("Sayt orqali yozish")}</button>
+              <button class="btn ghost icon" id="share" title="${t("Ulashish")}">${icon('share')}</button>
             </div>
           `}
         </div>
-        ${item.is_mine ? '' : `<div class="notice">${icon('alert')}<span>Bu narsa bepul. Oldindan pul yoki karta ma'lumotini so'rashsa, ehtiyot bo'ling.</span></div>`}
+        ${item.is_mine ? '' : `<div class="notice">${icon('alert')}<span>${t("Bu narsa bepul. Oldindan pul yoki karta ma'lumotini so'rashsa, ehtiyot bo'ling.")}</span></div>`}
       </div>
     </div>`;
 
@@ -361,10 +361,10 @@ async function viewItem(id) {
   document.getElementById('share').onclick = async () => {
     const url = location.href;
     if (navigator.share) {
-      navigator.share({ title: item.title, text: `Bepul: ${item.title}`, url }).catch(() => {});
+      navigator.share({ title: item.title, text: `${t('Bepul')}: ${item.title}`, url }).catch(() => {});
     } else {
       await navigator.clipboard?.writeText(url);
-      toast('Havola nusxalandi');
+      toast(t('Havola nusxalandi'));
     }
   };
   const write = document.getElementById('write');
@@ -378,46 +378,46 @@ async function viewItem(id) {
   const toggle = document.getElementById('toggle');
   if (toggle) toggle.onclick = async () => {
     await api(`/api/items/${item.id}/status`, { method: 'PATCH', body: { status: given ? 'active' : 'given' } });
-    toast(given ? "E'lon qayta faollashtirildi" : 'Rahmat! Yaxshilik qildingiz');
+    toast(given ? t("E'lon qayta faollashtirildi") : t('Rahmat! Yaxshilik qildingiz'));
     viewItem(item.id);
   };
   const del = document.getElementById('del');
   if (del) del.onclick = async () => {
-    if (!confirm("E'lonni o'chirasizmi?")) return;
+    if (!confirm(t("E'lonni o'chirasizmi?"))) return;
     await api(`/api/items/${item.id}`, { method: 'DELETE' });
-    toast("E'lon o'chirildi");
+    toast(t("E'lon o'chirildi"));
     location.hash = '#/my';
   };
 }
 
 // ---------- Auth ----------
-const authSide = `
+const authSide = () => `
   <div class="auth-side">
-    <h2>Keraksizini ber,<br>keraklisini ol.</h2>
+    <h2>${t("Keraksizini ber,")}<br>${t("keraklisini ol.")}</h2>
     <ul>
-      <li><span>${icon('gift')}</span> Hammasi butunlay bepul</li>
-      <li><span>${icon('zap')}</span> 10 soniyada ro'yxatdan o'tish</li>
-      <li><span>${icon('chat')}</span> Jonli chat va qo'ng'iroq</li>
-      <li><span>${icon('lock')}</span> Bir marta kirasiz — doim tizimdasiz</li>
+      <li><span>${icon('gift')}</span> ${t("Hammasi butunlay bepul")}</li>
+      <li><span>${icon('zap')}</span> ${t("10 soniyada ro'yxatdan o'tish")}</li>
+      <li><span>${icon('chat')}</span> ${t("Jonli chat va qo'ng'iroq")}</li>
+      <li><span>${icon('lock')}</span> ${t("Bir marta kirasiz — doim tizimdasiz")}</li>
     </ul>
-    <div class="small" style="opacity:.8">Zarurat — yaxshilik ulashish platformasi</div>
+    <div class="small" style="opacity:.8">${t("Zarurat — yaxshilik ulashish platformasi")}</div>
   </div>`;
 
 function viewLogin() {
   if (me) { location.hash = '#/'; return; }
   app.innerHTML = `
     <div class="auth card">
-      ${authSide}
+      ${authSide()}
       <form class="auth-form" id="f">
-        <h1>Xush kelibsiz</h1>
-        <p class="muted" style="margin:0 0 8px">Telefon raqamingiz va parolingiz bilan kiring</p>
-        <label class="lbl">Telefon raqam</label>
+        <h1>${t("Xush kelibsiz")}</h1>
+        <p class="muted" style="margin:0 0 8px">${t("Telefon raqamingiz va parolingiz bilan kiring")}</p>
+        <label class="lbl">${t("Telefon raqam")}</label>
         <input name="phone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" required autocomplete="tel">
-        <label class="lbl">Parol</label>
+        <label class="lbl">${t("Parol")}</label>
         <input name="password" type="password" required autocomplete="current-password">
         <p class="error" id="err"></p>
-        <button class="btn lg block">Kirish</button>
-        <p class="alt">Hisobingiz yo'qmi? <a href="#/register">Ro'yxatdan o'ting</a></p>
+        <button class="btn lg block">${t("Kirish")}</button>
+        <p class="alt">${t("Hisobingiz yo'qmi?")} <a href="#/register">${t("Ro'yxatdan o'ting")}</a></p>
       </form>
     </div>`;
   authForm('/api/login');
@@ -427,19 +427,19 @@ function viewRegister() {
   if (me) { location.hash = '#/'; return; }
   app.innerHTML = `
     <div class="auth card">
-      ${authSide}
+      ${authSide()}
       <form class="auth-form" id="f">
-        <h1>Ro'yxatdan o'tish</h1>
-        <p class="muted" style="margin:0 0 8px">Atigi 3 ta maydon — 10 soniyada tayyor</p>
-        <label class="lbl">Ismingiz</label>
-        <input name="name" required maxlength="60" autocomplete="name" placeholder="Masalan: Anvar">
-        <label class="lbl">Telefon raqam</label>
+        <h1>${t("Ro'yxatdan o'tish")}</h1>
+        <p class="muted" style="margin:0 0 8px">${t("Atigi 3 ta maydon — 10 soniyada tayyor")}</p>
+        <label class="lbl">${t("Ismingiz")}</label>
+        <input name="name" required maxlength="60" autocomplete="name" placeholder="${t("Masalan: Anvar")}">
+        <label class="lbl">${t("Telefon raqam")}</label>
         <input name="phone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" required autocomplete="tel">
-        <label class="lbl">Parol <span class="opt">(kamida 4 ta belgi)</span></label>
+        <label class="lbl">${t("Parol")} <span class="opt">${t("(kamida 4 ta belgi)")}</span></label>
         <input name="password" type="password" minlength="4" required autocomplete="new-password">
         <p class="error" id="err"></p>
-        <button class="btn lg block">Ro'yxatdan o'tish</button>
-        <p class="alt">Hisobingiz bormi? <a href="#/login">Kirish</a></p>
+        <button class="btn lg block">${t("Ro'yxatdan o'tish")}</button>
+        <p class="alt">${t("Hisobingiz bormi?")} <a href="#/login">${t("Kirish")}</a></p>
       </form>
     </div>`;
   authForm('/api/register');
@@ -475,7 +475,7 @@ function viewNew() {
 async function viewEdit(id) {
   if (!requireLogin()) return;
   const { item } = await api(`/api/items/${id}`);
-  if (!item.is_mine) throw new Error("Bu sizning e'loningiz emas");
+  if (!item.is_mine) throw new Error(t("Bu sizning e'loningiz emas"));
   itemForm(item);
 }
 
@@ -484,45 +484,45 @@ function itemForm(item) {
   const v = item || { title: '', description: '', category: CATEGORIES[0][0], region: '', address: '', phone: me.phone };
   // Rasm: { name } — serverdagi mavjud rasm, { file } — yangi tanlangan rasm
   const photos = editing ? item.images.map((name) => ({ name, url: img(name) })) : [];
-  const submitLabel = editing ? "O'zgarishlarni saqlash" : "E'lonni joylash";
+  const submitLabel = editing ? t("O'zgarishlarni saqlash") : t("E'lonni joylash");
 
   app.innerHTML = `
     <form class="form-page" id="f">
-      ${editing ? `<a class="back" href="#/item/${item.id}">${icon('left')} E'longa qaytish</a>` : ''}
-      <h1>${editing ? "E'lonni tahrirlash" : 'Narsa berish'}</h1>
+      ${editing ? `<a class="back" href="#/item/${item.id}">${icon('left')} ${t("E'longa qaytish")}</a>` : ''}
+      <h1>${editing ? t("E'lonni tahrirlash") : t('Narsa berish')}</h1>
       <section class="form-section card">
-        <h2><span class="n">1</span> Rasmlar</h2>
-        <p class="hint">${MAX_PHOTOS} tagacha rasm. Birinchi rasm asosiy bo'ladi — boshqasini asosiy qilish uchun ustiga bosing.</p>
+        <h2><span class="n">1</span> ${t("Rasmlar")}</h2>
+        <p class="hint">${t("{n} tagacha rasm. Birinchi rasm asosiy bo'ladi — boshqasini asosiy qilish uchun ustiga bosing.", { n: MAX_PHOTOS })}</p>
         <div class="photos" id="photos"></div>
       </section>
 
       <section class="form-section card">
-        <h2><span class="n">2</span> Narsa haqida</h2>
-        <label class="lbl">Nomi</label>
-        <input name="title" required maxlength="100" placeholder="Masalan: Bolalar kurtkasi, 5–6 yosh" value="${esc(v.title)}">
-        <label class="lbl">Turi</label>
+        <h2><span class="n">2</span> ${t("Narsa haqida")}</h2>
+        <label class="lbl">${t("Nomi")}</label>
+        <input name="title" required maxlength="100" placeholder="${t("Masalan: Bolalar kurtkasi, 5–6 yosh")}" value="${esc(v.title)}">
+        <label class="lbl">${t("Turi")}</label>
         <div class="cat-pick">
           ${CATEGORIES.map(([c, e]) =>
-            `<label><input type="radio" name="category" value="${esc(c)}" ${c === v.category ? 'checked' : ''}>${icon(e)}${esc(c)}</label>`).join('')}
+            `<label><input type="radio" name="category" value="${esc(c)}" ${c === v.category ? 'checked' : ''}>${icon(e)}${esc(t(c))}</label>`).join('')}
         </div>
-        <label class="lbl">Tavsif <span class="opt">(ixtiyoriy)</span></label>
-        <textarea name="description" maxlength="2000" placeholder="Holati, o'lchami, rangi va h.k.">${esc(v.description)}</textarea>
+        <label class="lbl">${t("Tavsif")} <span class="opt">${t("(ixtiyoriy)")}</span></label>
+        <textarea name="description" maxlength="2000" placeholder="${t("Holati, o'lchami, rangi va h.k.")}">${esc(v.description)}</textarea>
       </section>
 
       <section class="form-section card">
-        <h2><span class="n">3</span> Manzil va aloqa</h2>
+        <h2><span class="n">3</span> ${t("Manzil va aloqa")}</h2>
         <div class="row2">
           <div>
-            <label class="lbl">Hudud</label>
-            <select name="region" required>${regionOptions(v.region, 'Tanlang')}</select>
+            <label class="lbl">${t("Hudud")}</label>
+            <select name="region" required>${regionOptions(v.region, t('Tanlang'))}</select>
           </div>
           <div>
-            <label class="lbl">Telefon raqam</label>
+            <label class="lbl">${t("Telefon raqam")}</label>
             <input name="phone" type="tel" required value="${esc(v.phone)}">
           </div>
         </div>
-        <label class="lbl">Aniq manzil</label>
-        <input name="address" required maxlength="300" placeholder="Tuman, ko'cha, uy raqami yoki mo'ljal" value="${esc(v.address)}">
+        <label class="lbl">${t("Aniq manzil")}</label>
+        <input name="address" required maxlength="300" placeholder="${t("Tuman, ko'cha, uy raqami yoki mo'ljal")}" value="${esc(v.address)}">
       </section>
 
       <p class="error" id="err"></p>
@@ -532,9 +532,9 @@ function itemForm(item) {
   const box = document.getElementById('photos');
   function drawPhotos() {
     box.innerHTML = photos.map((p, i) =>
-      `<div class="ph"><img src="${p.url}" alt="" data-main="${i}" style="${i ? 'cursor:pointer' : ''}">${i === 0 ? '<span class="main-tag">Asosiy</span>' : ''}<button type="button" data-i="${i}">×</button></div>`).join('') +
+      `<div class="ph"><img src="${p.url}" alt="" data-main="${i}" style="${i ? 'cursor:pointer' : ''}">${i === 0 ? `<span class="main-tag">${t('Asosiy|rasm')}</span>` : ''}<button type="button" data-i="${i}">×</button></div>`).join('') +
       (photos.length < MAX_PHOTOS
-        ? `<label class="add">${icon('camera')}Rasm qo'shish<input type="file" accept="image/*" multiple hidden id="pick"></label>` : '');
+        ? `<label class="add">${icon('camera')}${t("Rasm qo'shish")}<input type="file" accept="image/*" multiple hidden id="pick"></label>` : '');
     box.querySelectorAll('button[data-i]').forEach((b) => (b.onclick = () => {
       const [removed] = photos.splice(b.dataset.i, 1);
       if (removed.file) URL.revokeObjectURL(removed.url);
@@ -561,10 +561,10 @@ function itemForm(item) {
   f.onsubmit = async (e) => {
     e.preventDefault();
     const err = document.getElementById('err');
-    if (!photos.length) { err.textContent = "Kamida bitta rasm qo'shing"; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (!photos.length) { err.textContent = t("Kamida bitta rasm qo'shing"); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const btn = document.getElementById('submit');
     btn.disabled = true;
-    btn.textContent = 'Yuklanmoqda...';
+    btn.textContent = t('Yuklanmoqda...');
     const fd = new FormData(f);
     fd.delete('pick');
     // Tartib: "e:<fayl>" — mavjud rasm, "n" — navbatdagi yangi rasm
@@ -577,7 +577,7 @@ function itemForm(item) {
       const { id } = editing
         ? await api(`/api/items/${item.id}`, { method: 'PUT', body: fd })
         : await api('/api/items', { method: 'POST', body: fd });
-      toast(editing ? 'Saqlandi' : "E'lon joylandi!");
+      toast(editing ? t('Saqlandi') : t("E'lon joylandi!"));
       location.hash = `#/item/${id}`;
     } catch (ex) {
       err.textContent = ex.message;
@@ -600,19 +600,19 @@ async function viewMy() {
           <h2>${esc(me.name)}</h2>
           <div class="muted small">${esc(formatPhone(me.phone))}</div>
         </div>
-        <button class="btn ghost" id="logout">${icon('logout')}<span class="lbl-t">Chiqish</span></button>
+        <button class="btn ghost" id="logout">${icon('logout')}<span class="lbl-t">${t("Chiqish")}</span></button>
       </div>
       <div class="stats">
-        <div class="stat card"><b>${items.length}</b><span>Jami e'lon</span></div>
-        <div class="stat card"><b>${active}</b><span>Faol</span></div>
-        <div class="stat card"><b>${items.length - active}</b><span>Berildi</span></div>
+        <div class="stat card"><b>${items.length}</b><span>${t("Jami e'lon")}</span></div>
+        <div class="stat card"><b>${active}</b><span>${t("Faol")}</span></div>
+        <div class="stat card"><b>${items.length - active}</b><span>${t("Berildi")}</span></div>
       </div>
       <a class="fb-cta card" href="#/feedback" style="margin:0 0 18px">
         <span class="ic">${icon('feedback')}</span>
-        <span class="grow"><b>Takliflar va kamchiliklar</b><span class="small muted">Fikringizni yuboring va javoblarni kuzating</span></span>
+        <span class="grow"><b>${t("Takliflar va kamchiliklar")}</b><span class="small muted">${t("Fikringizni yuboring va javoblarni kuzating")}</span></span>
         ${icon('right')}
       </a>
-      <div class="toolbar"><h2>Mening e'lonlarim</h2><a href="#/new" class="btn">${icon('plus')} Yangi</a></div>
+      <div class="toolbar"><h2>${t("Mening e'lonlarim")}</h2><a href="#/new" class="btn">${icon('plus')} ${t("Yangi")}</a></div>
       <div class="list">
         ${items.length ? items.map((it) => `
           <a class="row-item card" href="#/item/${it.id}">
@@ -621,12 +621,12 @@ async function viewMy() {
               <div class="ttl">${esc(it.title)}</div>
               <div class="small muted">${esc(it.region)} · ${timeAgo(it.created_at)}</div>
             </div>
-            ${it.status === 'given' ? `<span class="tag gray">${icon('check')} Berildi</span>` : `<span class="tag">Faol</span>`}
-          </a>`).join('') : `<div class="empty card"><div class="big">${icon('box')}</div><h2>Hali e'lon bermagansiz</h2>Uyingizdagi keraksiz narsalarni boshqalarga bering.<br><a href="#/new" class="btn">${icon('plus')} Narsa berish</a></div>`}
+            ${it.status === 'given' ? `<span class="tag gray">${icon('check')} ${t('Berildi')}</span>` : `<span class="tag">${t('Faol')}</span>`}
+          </a>`).join('') : `<div class="empty card"><div class="big">${icon('box')}</div><h2>${t("Hali e'lon bermagansiz")}</h2>${t("Uyingizdagi keraksiz narsalarni boshqalarga bering.")}<br><a href="#/new" class="btn">${icon('plus')} ${t("Narsa berish")}</a></div>`}
       </div>
     </div>`;
   document.getElementById('logout').onclick = async () => {
-    if (!confirm('Hisobdan chiqasizmi?')) return;
+    if (!confirm(t('Hisobdan chiqasizmi?'))) return;
     await api('/api/logout', { method: 'POST' });
     me = null;
     connectSocket();
@@ -641,20 +641,20 @@ async function viewChats() {
   const { chats } = await api('/api/chats');
   app.innerHTML = `
     <div class="narrow">
-      <h1>Xabarlar</h1>
+      <h1>${t("Xabarlar")}</h1>
       <div class="list">
         ${chats.length ? chats.map((c) => `
           <a class="row-item card ${c.unread ? 'unread' : ''}" href="#/chat/${c.id}">
             <img src="${img(c.cover)}" alt="">
             <div class="grow">
               <div><span class="ttl">${esc(c.other_name)}</span> <span class="muted small">· ${esc(c.item_title)}</span></div>
-              <div class="small muted last">${esc(c.last_body || "Hali xabar yo'q")}</div>
+              <div class="small muted last">${esc(c.last_body || t("Hali xabar yo'q"))}</div>
             </div>
             <div style="text-align:right">
               <div class="small muted">${timeAgo(c.updated_at)}</div>
               ${c.unread ? `<span class="badge" style="margin-top:4px">${c.unread}</span>` : ''}
             </div>
-          </a>`).join('') : `<div class="empty card"><div class="big">${icon('chat')}</div><h2>Hozircha xabarlar yo'q</h2>Biror e'longa yozsangiz, suhbat shu yerda ko'rinadi.<br><a href="#/" class="btn secondary">E'lonlarni ko'rish</a></div>`}
+          </a>`).join('') : `<div class="empty card"><div class="big">${icon('chat')}</div><h2>${t("Hozircha xabarlar yo'q")}</h2>${t("Biror e'longa yozsangiz, suhbat shu yerda ko'rinadi.")}<br><a href="#/" class="btn secondary">${t("E'lonlarni ko'rish")}</a></div>`}
       </div>
     </div>`;
 }
@@ -688,18 +688,18 @@ async function viewChat(id) {
           <div><b>${esc(chat.other.name)}</b></div>
           <div class="small"><a href="#/item/${chat.item.id}">${esc(chat.item.title)}</a></div>
         </div>
-        ${chat.other_phone ? `<a class="btn secondary icon" href="tel:${esc(chat.other_phone)}" title="Qo'ng'iroq">${icon('phone')}</a>` : ''}
+        ${chat.other_phone ? `<a class="btn secondary icon" href="tel:${esc(chat.other_phone)}" title="${t("Qo'ng'iroq")}">${icon('phone')}</a>` : ''}
       </div>
       <div class="msgs" id="msgs"></div>
       <form class="chat-form" id="cf">
-        <textarea name="body" placeholder="Xabar yozing..." required maxlength="2000" rows="1"></textarea>
-        <button class="btn" title="Yuborish">${icon('send')}</button>
+        <textarea name="body" placeholder="${t("Xabar yozing...")}" required maxlength="2000" rows="1"></textarea>
+        <button class="btn" title="${t("Yuborish")}">${icon('send')}</button>
       </form>
     </div>`;
   messages.forEach(appendMessage);
   if (!messages.length) {
     document.getElementById('msgs').innerHTML =
-      `<div class="empty small" id="hint"><div class="big">${icon('chat')}</div>Salom bering va narsa haqida so'rang</div>`;
+      `<div class="empty small" id="hint"><div class="big">${icon('chat')}</div>${t("Salom bering va narsa haqida so'rang")}</div>`;
   }
   refreshUnread();
 
@@ -738,32 +738,32 @@ async function viewFeedback() {
   app.innerHTML = `
     <div class="narrow">
       <form class="form-page" id="f" style="max-width:none">
-        <h1>Takliflar va kamchiliklar</h1>
-        <p class="muted" style="margin:-4px 0 16px">Saytni yaxshilash bo'yicha g'oyangiz bormi yoki biror narsa ishlamayaptimi? Yozing — har bir murojaatni admin ko'rib chiqadi.</p>
+        <h1>${t("Takliflar va kamchiliklar")}</h1>
+        <p class="muted" style="margin:-4px 0 16px">${t("Saytni yaxshilash bo'yicha g'oyangiz bormi yoki biror narsa ishlamayaptimi? Yozing — har bir murojaatni admin ko'rib chiqadi.")}</p>
         <section class="form-section card">
-          <label class="lbl" style="margin-top:0">Murojaat turi</label>
+          <label class="lbl" style="margin-top:0">${t("Murojaat turi")}</label>
           <div class="cat-pick fb-type">
-            ${Object.entries(FB_TYPES).map(([k, [t, ic]], i) =>
-              `<label><input type="radio" name="type" value="${k}" ${i ? '' : 'checked'}>${icon(ic)}${t}</label>`).join('')}
+            ${Object.entries(FB_TYPES).map(([k, [label, ic]], i) =>
+              `<label><input type="radio" name="type" value="${k}" ${i ? '' : 'checked'}>${icon(ic)}${t(label)}</label>`).join('')}
           </div>
-          <label class="lbl">Xabar</label>
-          <textarea name="body" required minlength="5" maxlength="2000" placeholder="Masalan: qidiruvda tuman bo'yicha filtr bo'lsa yaxshi bo'lardi..."></textarea>
+          <label class="lbl">${t("Xabar")}</label>
+          <textarea name="body" required minlength="5" maxlength="2000" placeholder="${t("Masalan: qidiruvda tuman bo'yicha filtr bo'lsa yaxshi bo'lardi...")}"></textarea>
           ${me ? '' : `
           <div class="row2">
             <div>
-              <label class="lbl">Ismingiz <span class="opt">(ixtiyoriy)</span></label>
+              <label class="lbl">${t("Ismingiz")} <span class="opt">${t("(ixtiyoriy)")}</span></label>
               <input name="name" maxlength="60">
             </div>
             <div>
-              <label class="lbl">Telefon yoki Telegram <span class="opt">(ixtiyoriy)</span></label>
-              <input name="contact" maxlength="100" placeholder="Javob olish uchun">
+              <label class="lbl">${t("Telefon yoki Telegram")} <span class="opt">${t("(ixtiyoriy)")}</span></label>
+              <input name="contact" maxlength="100" placeholder="${t("Javob olish uchun")}">
             </div>
           </div>`}
           <p class="error" id="err"></p>
-          <button class="btn lg block" id="submit" style="margin-top:14px">${icon('send')} Yuborish</button>
+          <button class="btn lg block" id="submit" style="margin-top:14px">${icon('send')} ${t("Yuborish")}</button>
         </section>
       </form>
-      ${me ? `<div class="toolbar"><h2>Mening murojaatlarim</h2></div><div class="list" id="mine"></div>` : ''}
+      ${me ? `<div class="toolbar"><h2>${t("Mening murojaatlarim")}</h2></div><div class="list" id="mine"></div>` : ''}
     </div>`;
 
   const f = document.getElementById('f');
@@ -773,7 +773,7 @@ async function viewFeedback() {
     btn.disabled = true;
     try {
       await api('/api/feedback', { method: 'POST', body: Object.fromEntries(new FormData(f)) });
-      toast('Rahmat! Murojaatingiz yuborildi');
+      toast(t('Rahmat! Murojaatingiz yuborildi'));
       f.body.value = '';
       document.getElementById('err').textContent = '';
       loadMine();
@@ -788,19 +788,19 @@ async function viewFeedback() {
     if (!box) return;
     const { feedback } = await api('/api/my/feedback');
     box.innerHTML = feedback.length ? feedback.map((x) => {
-      const [t, ic] = FB_TYPES[x.type] || FB_TYPES.suggestion;
+      const [label, ic] = FB_TYPES[x.type] || FB_TYPES.suggestion;
       const [st, cls] = FB_STATUS[x.status] || FB_STATUS.new;
       return `
         <div class="card fb-item">
           <div class="fb-head">
-            <span class="tag gray">${icon(ic)} ${t}</span>
-            <span class="tag ${cls}">${st}</span>
+            <span class="tag gray">${icon(ic)} ${t(label)}</span>
+            <span class="tag ${cls}">${t(st)}</span>
             <span class="small muted" style="margin-left:auto">${timeAgo(x.created_at)}</span>
           </div>
           <div class="fb-body">${esc(x.body)}</div>
-          ${x.admin_note ? `<div class="fb-reply"><b>Admin javobi:</b> ${esc(x.admin_note)}</div>` : ''}
+          ${x.admin_note ? `<div class="fb-reply"><b>${t("Admin javobi:")}</b> ${esc(x.admin_note)}</div>` : ''}
         </div>`;
-    }).join('') : `<div class="muted small">Hali murojaat yubormagansiz.</div>`;
+    }).join('') : `<div class="muted small">${t("Hali murojaat yubormagansiz.")}</div>`;
   }
   loadMine().catch(() => {});
 }
@@ -830,7 +830,7 @@ async function router() {
     try {
       await view(...m.slice(1));
     } catch (e) {
-      app.innerHTML = `<div class="empty card"><div class="big">${icon('info')}</div><h2>${esc(e.message)}</h2><a href="#/" class="btn secondary">Bosh sahifaga</a></div>`;
+      app.innerHTML = `<div class="empty card"><div class="big">${icon('info')}</div><h2>${esc(e.message)}</h2><a href="#/" class="btn secondary">${t("Bosh sahifaga")}</a></div>`;
     }
     return;
   }
@@ -838,6 +838,11 @@ async function router() {
 }
 
 window.addEventListener('hashchange', router);
+
+const langSel = document.getElementById('lang');
+langSel.innerHTML = Object.entries(LANGS).map(([k, name]) => `<option value="${k}">${name}</option>`).join('');
+langSel.onchange = () => { setLang(langSel.value); router(); };
+applyStaticLang();
 
 (async function init() {
   try { me = (await api('/api/me')).user; } catch { me = null; }

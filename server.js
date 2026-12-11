@@ -8,6 +8,7 @@ const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const { Server } = require('socket.io');
 const { db, transaction, init: initDb, DATA_DIR, UPLOAD_DIR } = require('./db');
+const { translator } = require('./messages');
 
 const PORT = process.env.PORT || 3000;
 const COOKIE = 'sid';
@@ -94,7 +95,9 @@ const q = {
 };
 
 // ---------- Helpers ----------
-const bad = (res, error, code = 400) => res.status(code).json({ error });
+// Xato xabari foydalanuvchi tanlagan tilda (X-Lang: uz | ru | en)
+const tr = translator(MAX_PHOTOS);
+const bad = (res, error, code = 400) => res.status(code).json({ error: tr(error, res.req.get('x-lang')) });
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 // URL'dagi id: faqat musbat butun son (PostgreSQL INTEGER chegarasida), aks holda 0
 const toId = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 2 ** 31 ? n : 0; };
