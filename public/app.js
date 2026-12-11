@@ -5,14 +5,33 @@ const REGIONS = [
   'Namangan', 'Navoiy', 'Qashqadaryo', "Qoraqalpog'iston", 'Samarqand', 'Sirdaryo', 'Surxondaryo',
 ];
 const CATEGORIES = [
-  ['Kiyim', '👕'], ['Poyabzal', '👟'], ['Bolalar uchun', '🧸'], ["Uy-ro'zg'or", '🍳'],
-  ['Mebel', '🛋️'], ['Elektronika', '📱'], ['Kitoblar', '📚'], ['Boshqa', '📦'],
+  ['Kiyim', 'shirt'], ['Poyabzal', 'shoe'], ['Bolalar uchun', 'baby'], ["Uy-ro'zg'or", 'pot'],
+  ['Mebel', 'sofa'], ['Elektronika', 'smartphone'], ['Kitoblar', 'book'], ['Boshqa', 'box'],
 ];
-const CAT_EMOJI = Object.fromEntries(CATEGORIES);
+const CAT_ICON = Object.fromEntries(CATEGORIES);
+const catIcon = (c) => (CAT_ICON[c] ? icon(CAT_ICON[c]) : '');
 const MAX_PHOTOS = 6;
 
-// Feather uslubidagi ikonlar
+// Chiziqli (Lucide/Feather uslubidagi) ikonlar
 const P = {
+  shirt: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+  shoe: '<path d="M3 18V7a1 1 0 0 1 1-1h3.5l1 3.5 4 2.5h3c3 0 5.5 1.5 5.5 4v2z"/><path d="M3 18h18v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M10.5 12.5 12 10"/><path d="M13.5 13.5 15 11"/>',
+  baby: '<path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
+  pot: '<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>',
+  sofa: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/><path d="M12 4v9"/>',
+  smartphone: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  recycle: '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  bug: '<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
+  feedback: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="13" y2="12"/>',
   home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
@@ -124,8 +143,10 @@ function renderNav() {
       <a href="#/" class="${act(/^#\/?$/)}">${icon('home')} Bosh sahifa</a>
       <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge} Xabarlar</a>
       <a href="#/my" class="${act(/^#\/my/)}">${icon('user')} Profil</a>
+      <a href="#/feedback" class="${act(/^#\/feedback/)}" title="Takliflar va kamchiliklar">${icon('feedback')} Taklif</a>
       <a href="#/new" class="btn">${icon('plus')} Narsa berish</a>` : `
       <a href="#/" class="${act(/^#\/?$/)}">${icon('home')} Bosh sahifa</a>
+      <a href="#/feedback" class="${act(/^#\/feedback/)}" title="Takliflar va kamchiliklar">${icon('feedback')} Taklif</a>
       <a href="#/login" class="${act(/^#\/(login|register)/)}">${icon('user')} Kirish</a>
       <a href="#/new" class="btn">${icon('plus')} Narsa berish</a>`;
 
@@ -153,7 +174,7 @@ socket.on('message', (m) => {
     appendMessage(m);
     if (m.sender_id !== me.id) api(`/api/chats/${m.conversation_id}/read`, { method: 'POST' }).catch(() => {});
   } else if (m.sender_id !== me?.id) {
-    toast('💬 Yangi xabar keldi');
+    toast('Yangi xabar keldi');
     refreshUnread();
     if (location.hash === '#/chats') viewChats();
   }
@@ -172,7 +193,7 @@ async function viewHome() {
     ${filtered ? '' : `
     <section class="hero">
       <div class="hero-content">
-        <div class="pill">♻️ 100% bepul platforma</div>
+        <div class="pill">${icon('recycle')} 100% bepul platforma</div>
         <h1>Keraksizini ber,<br><span>keraklisini ol.</span></h1>
         <p>Uyingizdagi ortiqcha narsalar kimgadir juda kerak. Bepul joylang — kerakli odam o'zi qo'ng'iroq qiladi yoki yozadi.</p>
         <form class="hero-search" id="heroSearch">
@@ -194,19 +215,24 @@ async function viewHome() {
     </form>` : ''}
 
     <div class="chips" id="chips">
-      <button class="chip ${filters.category ? '' : 'active'}" data-c=""><span class="e">✨</span> Hammasi</button>
+      <button class="chip ${filters.category ? '' : 'active'}" data-c="">${icon('grid')} Hammasi</button>
       ${CATEGORIES.map(([c, e]) =>
-        `<button class="chip ${filters.category === c ? 'active' : ''}" data-c="${esc(c)}"><span class="e">${e}</span> ${esc(c)}</button>`).join('')}
+        `<button class="chip ${filters.category === c ? 'active' : ''}" data-c="${esc(c)}">${icon(e)} ${esc(c)}</button>`).join('')}
     </div>
 
     <div class="toolbar">
       <h2>${filters.q ? `«${esc(filters.q)}» bo'yicha natijalar` : "So'nggi e'lonlar"}</h2>
-      <select id="region">${regionOptions(filters.region, "📍 Butun O'zbekiston")}</select>
+      <select id="region">${regionOptions(filters.region, "Butun O'zbekiston")}</select>
     </div>
-    ${filtered ? `<div class="search-info"><button class="clear" id="clear">✕ Filtrlarni tozalash</button></div>` : ''}
+    ${filtered ? `<div class="search-info"><button class="clear" id="clear">${icon('x')} Filtrlarni tozalash</button></div>` : ''}
 
     <div class="grid" id="grid">${'<div class="tile card sk"><div class="media"></div><div class="info"><div class="skeleton" style="height:14px;width:40%"></div><div class="skeleton" style="height:16px"></div><div class="skeleton" style="height:12px;width:60%"></div></div></div>'.repeat(8)}</div>
-    <div class="center" style="margin-top:22px"><button class="btn ghost" id="more" hidden>Yana ko'rsatish</button></div>`;
+    <div class="center" style="margin-top:22px"><button class="btn ghost" id="more" hidden>Yana ko'rsatish</button></div>
+    <a class="fb-cta card" href="#/feedback">
+      <span class="ic">${icon('feedback')}</span>
+      <span class="grow"><b>Taklif yoki kamchilik bormi?</b><span class="small muted">Saytni yaxshilashga yordam bering — fikringizni yozing.</span></span>
+      ${icon('right')}
+    </a>`;
 
   let page = 0;
   const grid = document.getElementById('grid');
@@ -219,8 +245,8 @@ async function viewHome() {
     grid.insertAdjacentHTML('beforeend', items.map(tile).join(''));
     if (reset && !items.length) {
       grid.outerHTML = filtered
-        ? `<div class="empty card"><div class="big">🔍</div><h2>Hech narsa topilmadi</h2>Boshqa so'z yoki hududni sinab ko'ring.</div>`
-        : `<div class="empty card"><div class="big">🎁</div><h2>Hozircha e'lonlar yo'q</h2>Birinchi bo'lib keraksiz narsangizni bering!<br><a href="#/new" class="btn">${icon('plus')} Narsa berish</a></div>`;
+        ? `<div class="empty card"><div class="big">${icon('search')}</div><h2>Hech narsa topilmadi</h2>Boshqa so'z yoki hududni sinab ko'ring.</div>`
+        : `<div class="empty card"><div class="big">${icon('gift')}</div><h2>Hozircha e'lonlar yo'q</h2>Birinchi bo'lib keraksiz narsangizni bering!<br><a href="#/new" class="btn">${icon('plus')} Narsa berish</a></div>`;
     }
     more.hidden = !hasMore;
     page++;
@@ -250,7 +276,7 @@ function tile(it) {
         <span class="free-badge">BEPUL</span>
       </div>
       <div class="info">
-        ${it.category ? `<div class="cat">${CAT_EMOJI[it.category] || ''} ${esc(it.category)}</div>` : ''}
+        ${it.category ? `<div class="cat">${catIcon(it.category)} ${esc(it.category)}</div>` : ''}
         <div class="title">${esc(it.title)}</div>
         <div class="meta">${icon('pin')}<span>${esc(it.region || it.address)} · ${timeAgo(it.created_at)}</span></div>
       </div>
@@ -279,7 +305,7 @@ async function viewItem(id) {
 
       <div class="details card">
         <div class="tags">
-          ${item.category ? `<span class="tag">${CAT_EMOJI[item.category] || ''} ${esc(item.category)}</span>` : ''}
+          ${item.category ? `<span class="tag">${catIcon(item.category)} ${esc(item.category)}</span>` : ''}
           ${given ? `<span class="tag gray">${icon('check')} Berib bo'lingan</span>` : ''}
         </div>
         <h1>${esc(item.title)}</h1>
@@ -314,7 +340,7 @@ async function viewItem(id) {
             </div>
           `}
         </div>
-        ${item.is_mine ? '' : `<div class="notice">⚠️ Bu narsa bepul. Oldindan pul yoki karta ma'lumotini so'rashsa, ehtiyot bo'ling.</div>`}
+        ${item.is_mine ? '' : `<div class="notice">${icon('alert')}<span>Bu narsa bepul. Oldindan pul yoki karta ma'lumotini so'rashsa, ehtiyot bo'ling.</span></div>`}
       </div>
     </div>`;
 
@@ -352,7 +378,7 @@ async function viewItem(id) {
   const toggle = document.getElementById('toggle');
   if (toggle) toggle.onclick = async () => {
     await api(`/api/items/${item.id}/status`, { method: 'PATCH', body: { status: given ? 'active' : 'given' } });
-    toast(given ? "E'lon qayta faollashtirildi" : 'Rahmat! Yaxshilik qildingiz 💚');
+    toast(given ? "E'lon qayta faollashtirildi" : 'Rahmat! Yaxshilik qildingiz');
     viewItem(item.id);
   };
   const del = document.getElementById('del');
@@ -369,10 +395,10 @@ const authSide = `
   <div class="auth-side">
     <h2>Keraksizini ber,<br>keraklisini ol.</h2>
     <ul>
-      <li><span>🎁</span> Hammasi butunlay bepul</li>
-      <li><span>⚡</span> 10 soniyada ro'yxatdan o'tish</li>
-      <li><span>💬</span> Jonli chat va qo'ng'iroq</li>
-      <li><span>🔒</span> Bir marta kirasiz — doim tizimdasiz</li>
+      <li><span>${icon('gift')}</span> Hammasi butunlay bepul</li>
+      <li><span>${icon('zap')}</span> 10 soniyada ro'yxatdan o'tish</li>
+      <li><span>${icon('chat')}</span> Jonli chat va qo'ng'iroq</li>
+      <li><span>${icon('lock')}</span> Bir marta kirasiz — doim tizimdasiz</li>
     </ul>
     <div class="small" style="opacity:.8">Zarurat — yaxshilik ulashish platformasi</div>
   </div>`;
@@ -383,7 +409,7 @@ function viewLogin() {
     <div class="auth card">
       ${authSide}
       <form class="auth-form" id="f">
-        <h1>Xush kelibsiz 👋</h1>
+        <h1>Xush kelibsiz</h1>
         <p class="muted" style="margin:0 0 8px">Telefon raqamingiz va parolingiz bilan kiring</p>
         <label class="lbl">Telefon raqam</label>
         <input name="phone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" required autocomplete="tel">
@@ -463,7 +489,7 @@ function itemForm(item) {
   app.innerHTML = `
     <form class="form-page" id="f">
       ${editing ? `<a class="back" href="#/item/${item.id}">${icon('left')} E'longa qaytish</a>` : ''}
-      <h1>${editing ? "E'lonni tahrirlash ✏️" : 'Narsa berish 🎁'}</h1>
+      <h1>${editing ? "E'lonni tahrirlash" : 'Narsa berish'}</h1>
       <section class="form-section card">
         <h2><span class="n">1</span> Rasmlar</h2>
         <p class="hint">${MAX_PHOTOS} tagacha rasm. Birinchi rasm asosiy bo'ladi — boshqasini asosiy qilish uchun ustiga bosing.</p>
@@ -477,7 +503,7 @@ function itemForm(item) {
         <label class="lbl">Turi</label>
         <div class="cat-pick">
           ${CATEGORIES.map(([c, e]) =>
-            `<label><input type="radio" name="category" value="${esc(c)}" ${c === v.category ? 'checked' : ''}><span class="e">${e}</span>${esc(c)}</label>`).join('')}
+            `<label><input type="radio" name="category" value="${esc(c)}" ${c === v.category ? 'checked' : ''}>${icon(e)}${esc(c)}</label>`).join('')}
         </div>
         <label class="lbl">Tavsif <span class="opt">(ixtiyoriy)</span></label>
         <textarea name="description" maxlength="2000" placeholder="Holati, o'lchami, rangi va h.k.">${esc(v.description)}</textarea>
@@ -551,7 +577,7 @@ function itemForm(item) {
       const { id } = editing
         ? await api(`/api/items/${item.id}`, { method: 'PUT', body: fd })
         : await api('/api/items', { method: 'POST', body: fd });
-      toast(editing ? 'Saqlandi ✅' : "E'lon joylandi! 🎉");
+      toast(editing ? 'Saqlandi' : "E'lon joylandi!");
       location.hash = `#/item/${id}`;
     } catch (ex) {
       err.textContent = ex.message;
@@ -579,8 +605,13 @@ async function viewMy() {
       <div class="stats">
         <div class="stat card"><b>${items.length}</b><span>Jami e'lon</span></div>
         <div class="stat card"><b>${active}</b><span>Faol</span></div>
-        <div class="stat card"><b>${items.length - active}</b><span>Berildi 💚</span></div>
+        <div class="stat card"><b>${items.length - active}</b><span>Berildi</span></div>
       </div>
+      <a class="fb-cta card" href="#/feedback" style="margin:0 0 18px">
+        <span class="ic">${icon('feedback')}</span>
+        <span class="grow"><b>Takliflar va kamchiliklar</b><span class="small muted">Fikringizni yuboring va javoblarni kuzating</span></span>
+        ${icon('right')}
+      </a>
       <div class="toolbar"><h2>Mening e'lonlarim</h2><a href="#/new" class="btn">${icon('plus')} Yangi</a></div>
       <div class="list">
         ${items.length ? items.map((it) => `
@@ -591,7 +622,7 @@ async function viewMy() {
               <div class="small muted">${esc(it.region)} · ${timeAgo(it.created_at)}</div>
             </div>
             ${it.status === 'given' ? `<span class="tag gray">${icon('check')} Berildi</span>` : `<span class="tag">Faol</span>`}
-          </a>`).join('') : `<div class="empty card"><div class="big">📦</div><h2>Hali e'lon bermagansiz</h2>Uyingizdagi keraksiz narsalarni boshqalarga bering.<br><a href="#/new" class="btn">${icon('plus')} Narsa berish</a></div>`}
+          </a>`).join('') : `<div class="empty card"><div class="big">${icon('box')}</div><h2>Hali e'lon bermagansiz</h2>Uyingizdagi keraksiz narsalarni boshqalarga bering.<br><a href="#/new" class="btn">${icon('plus')} Narsa berish</a></div>`}
       </div>
     </div>`;
   document.getElementById('logout').onclick = async () => {
@@ -623,7 +654,7 @@ async function viewChats() {
               <div class="small muted">${timeAgo(c.updated_at)}</div>
               ${c.unread ? `<span class="badge" style="margin-top:4px">${c.unread}</span>` : ''}
             </div>
-          </a>`).join('') : `<div class="empty card"><div class="big">💬</div><h2>Hozircha xabarlar yo'q</h2>Biror e'longa yozsangiz, suhbat shu yerda ko'rinadi.<br><a href="#/" class="btn secondary">E'lonlarni ko'rish</a></div>`}
+          </a>`).join('') : `<div class="empty card"><div class="big">${icon('chat')}</div><h2>Hozircha xabarlar yo'q</h2>Biror e'longa yozsangiz, suhbat shu yerda ko'rinadi.<br><a href="#/" class="btn secondary">E'lonlarni ko'rish</a></div>`}
       </div>
     </div>`;
 }
@@ -668,7 +699,7 @@ async function viewChat(id) {
   messages.forEach(appendMessage);
   if (!messages.length) {
     document.getElementById('msgs').innerHTML =
-      `<div class="empty small" id="hint"><div class="big">👋</div>Salom bering va narsa haqida so'rang</div>`;
+      `<div class="empty small" id="hint"><div class="big">${icon('chat')}</div>Salom bering va narsa haqida so'rang</div>`;
   }
   refreshUnread();
 
@@ -695,6 +726,85 @@ async function viewChat(id) {
   };
 }
 
+// ---------- Takliflar va kamchiliklar ----------
+const FB_TYPES = { suggestion: ['Taklif', 'bulb'], bug: ['Kamchilik', 'bug'] };
+const FB_STATUS = {
+  new: ['Yangi', 'gray'],
+  progress: ["Ko'rib chiqilmoqda", 'orange'],
+  done: ['Hal qilindi', ''],
+};
+
+async function viewFeedback() {
+  app.innerHTML = `
+    <div class="narrow">
+      <form class="form-page" id="f" style="max-width:none">
+        <h1>Takliflar va kamchiliklar</h1>
+        <p class="muted" style="margin:-4px 0 16px">Saytni yaxshilash bo'yicha g'oyangiz bormi yoki biror narsa ishlamayaptimi? Yozing — har bir murojaatni admin ko'rib chiqadi.</p>
+        <section class="form-section card">
+          <label class="lbl" style="margin-top:0">Murojaat turi</label>
+          <div class="cat-pick fb-type">
+            ${Object.entries(FB_TYPES).map(([k, [t, ic]], i) =>
+              `<label><input type="radio" name="type" value="${k}" ${i ? '' : 'checked'}>${icon(ic)}${t}</label>`).join('')}
+          </div>
+          <label class="lbl">Xabar</label>
+          <textarea name="body" required minlength="5" maxlength="2000" placeholder="Masalan: qidiruvda tuman bo'yicha filtr bo'lsa yaxshi bo'lardi..."></textarea>
+          ${me ? '' : `
+          <div class="row2">
+            <div>
+              <label class="lbl">Ismingiz <span class="opt">(ixtiyoriy)</span></label>
+              <input name="name" maxlength="60">
+            </div>
+            <div>
+              <label class="lbl">Telefon yoki Telegram <span class="opt">(ixtiyoriy)</span></label>
+              <input name="contact" maxlength="100" placeholder="Javob olish uchun">
+            </div>
+          </div>`}
+          <p class="error" id="err"></p>
+          <button class="btn lg block" id="submit" style="margin-top:14px">${icon('send')} Yuborish</button>
+        </section>
+      </form>
+      ${me ? `<div class="toolbar"><h2>Mening murojaatlarim</h2></div><div class="list" id="mine"></div>` : ''}
+    </div>`;
+
+  const f = document.getElementById('f');
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submit');
+    btn.disabled = true;
+    try {
+      await api('/api/feedback', { method: 'POST', body: Object.fromEntries(new FormData(f)) });
+      toast('Rahmat! Murojaatingiz yuborildi');
+      f.body.value = '';
+      document.getElementById('err').textContent = '';
+      loadMine();
+    } catch (ex) {
+      document.getElementById('err').textContent = ex.message;
+    }
+    btn.disabled = false;
+  };
+
+  async function loadMine() {
+    const box = document.getElementById('mine');
+    if (!box) return;
+    const { feedback } = await api('/api/my/feedback');
+    box.innerHTML = feedback.length ? feedback.map((x) => {
+      const [t, ic] = FB_TYPES[x.type] || FB_TYPES.suggestion;
+      const [st, cls] = FB_STATUS[x.status] || FB_STATUS.new;
+      return `
+        <div class="card fb-item">
+          <div class="fb-head">
+            <span class="tag gray">${icon(ic)} ${t}</span>
+            <span class="tag ${cls}">${st}</span>
+            <span class="small muted" style="margin-left:auto">${timeAgo(x.created_at)}</span>
+          </div>
+          <div class="fb-body">${esc(x.body)}</div>
+          ${x.admin_note ? `<div class="fb-reply"><b>Admin javobi:</b> ${esc(x.admin_note)}</div>` : ''}
+        </div>`;
+    }).join('') : `<div class="muted small">Hali murojaat yubormagansiz.</div>`;
+  }
+  loadMine().catch(() => {});
+}
+
 // ---------- Router ----------
 const routes = [
   [/^#?\/?$/, viewHome],
@@ -706,6 +816,7 @@ const routes = [
   [/^#\/my$/, viewMy],
   [/^#\/chats$/, viewChats],
   [/^#\/chat\/(\d+)$/, viewChat],
+  [/^#\/feedback$/, viewFeedback],
 ];
 
 async function router() {
@@ -719,7 +830,7 @@ async function router() {
     try {
       await view(...m.slice(1));
     } catch (e) {
-      app.innerHTML = `<div class="empty card"><div class="big">😕</div><h2>${esc(e.message)}</h2><a href="#/" class="btn secondary">Bosh sahifaga</a></div>`;
+      app.innerHTML = `<div class="empty card"><div class="big">${icon('info')}</div><h2>${esc(e.message)}</h2><a href="#/" class="btn secondary">Bosh sahifaga</a></div>`;
     }
     return;
   }

@@ -116,6 +116,20 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, id);
   CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id);
 
+  -- Takliflar va kamchiliklar (foydalanuvchilardan fikr-mulohaza)
+  CREATE TABLE IF NOT EXISTS feedback (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    type TEXT NOT NULL DEFAULT 'suggestion',
+    name TEXT NOT NULL DEFAULT '',
+    contact TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    admin_note TEXT NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status, id);
+
   CREATE TABLE IF NOT EXISTS admin_sessions (
     token TEXT PRIMARY KEY,
     created_at BIGINT NOT NULL

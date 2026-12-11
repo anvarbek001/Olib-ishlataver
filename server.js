@@ -438,6 +438,46 @@ app.get('/api/unread', auth, async (req, res) => {
   res.json({ count: (await db.get(q.unreadCount, req.user.id)).n });
 });
 
+// ---------- Takliflar va kamchiliklar ----------
+const FEEDBACK_TYPES = ['suggestion', 'bug'];
+const FEEDBACK_STATUSES = ['new', 'progress', 'done'];
+// Spamga qarshi: bitta IP'dan 10 daqiqada ko'pi bilan 5 ta murojaat
+const FEEDBACK_WINDOW = 10 * 60 * 1000;
+const feedbackHits = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, rec] of feedbackHits) if (now - rec.start > FEEDBACK_WINDOW) feedbackHits.delete(ip);
+}, FEEDBACK_WINDOW).unref();
+
+app.post('/api/feedback', async (req, res) => {
+  const type = FEEDBACK_TYPES.includes(req.body.type) ? req.body.type : 'suggestion';
+  const body = str(req.body.body, 2000);
+  const name = str(req.body.name, 60) || req.user?.name || '';
+  const contact = str(req.body.contact, 100) || req.user?.phone || '';
+  if (body.length < 5) return bad(res, 'Fikringizni batafsilroq yozing');
+
+  const rec = feedbackHits.get(req.ip);
+  if (rec && Date.now() - rec.start < FEEDBACK_WINDOW) {
+    if (rec.count >= 5) return bad(res, "Juda ko'p murojaat. Birozdan keyin qayta urinib ko'ring", 429);
+    rec.count++;
+  } else feedbackHits.set(req.ip, { start: Date.now(), count: 1 });
+
+  await db.run(
+    'INSERT INTO feedback (user_id, type, name, contact, body, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    req.user?.id ?? null, type, name, contact, body, Date.now()
+  );
+  res.json({ ok: true });
+});
+
+app.get('/api/my/feedback', auth, async (req, res) => {
+  res.json({
+    feedback: await db.all(
+      'SELECT id, type, body, status, admin_note, created_at FROM feedback WHERE user_id = ? ORDER BY id DESC LIMIT 50',
+      req.user.id
+    ),
+  });
+});
+
 // ---------- Admin ----------
 // Login: ADMIN_LOGIN (standart "admin"). Parol: ADMIN_PASSWORD; berilmagan bo'lsa birinchi ishga
 // tushganda tasodifiy parol yaratilib DATA_DIR/admin-password.txt ga yoziladi va logga chiqariladi.
@@ -521,6 +561,8 @@ app.get('/api/admin/stats', adminAuth, async (req, res) => {
     chats: await count('SELECT COUNT(*) AS n FROM conversations WHERE EXISTS (SELECT 1 FROM messages WHERE conversation_id = conversations.id)'),
     messages: await count('SELECT COUNT(*) AS n FROM messages'),
     posters: await count('SELECT COUNT(DISTINCT user_id) AS n FROM items'),
+    feedback: await count('SELECT COUNT(*) AS n FROM feedback'),
+    feedbackNew: await count("SELECT COUNT(*) AS n FROM feedback WHERE status = 'new'"),
   };
   const since = (table, from) => count(`SELECT COUNT(*) AS n FROM ${table} WHERE created_at >= ?`, from);
   const periods = { today: todayStart, week: todayStart - 6 * DAY, month: todayStart - 29 * DAY };
@@ -602,6 +644,41 @@ app.delete('/api/admin/items/:id', adminAuth, async (req, res) => {
   const files = await imagesOf(item.id);
   await db.run(q.deleteItem, item.id);
   removeFiles(files);
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/feedback', adminAuth, async (req, res) => {
+  const where = [];
+  const params = [];
+  if (FEEDBACK_STATUSES.includes(req.query.status)) { where.push('f.status = ?'); params.push(req.query.status); }
+  if (FEEDBACK_TYPES.includes(req.query.type)) { where.push('f.type = ?'); params.push(req.query.type); }
+  const page = Math.min(10000, Math.max(0, parseInt(req.query.page, 10) || 0));
+  const size = 30;
+  const rows = await db.all(
+    `SELECT f.*, u.name AS user_name, u.phone AS user_phone
+     FROM feedback f LEFT JOIN users u ON u.id = f.user_id
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+     ORDER BY f.id DESC LIMIT ${size + 1} OFFSET ${page * size}`,
+    ...params
+  );
+  const counts = Object.fromEntries(
+    (await db.all('SELECT status, COUNT(*) AS n FROM feedback GROUP BY status')).map((r) => [r.status, r.n])
+  );
+  res.json({ feedback: rows.slice(0, size), hasMore: rows.length > size, counts });
+});
+
+app.patch('/api/admin/feedback/:id', adminAuth, async (req, res) => {
+  const id = toId(req.params.id);
+  const fb = await db.get('SELECT id, status, admin_note FROM feedback WHERE id = ?', id);
+  if (!fb) return bad(res, 'Murojaat topilmadi', 404);
+  const status = FEEDBACK_STATUSES.includes(req.body.status) ? req.body.status : fb.status;
+  const note = req.body.admin_note === undefined ? fb.admin_note : str(req.body.admin_note, 1000);
+  await db.run('UPDATE feedback SET status = ?, admin_note = ? WHERE id = ?', status, note, id);
+  res.json({ ok: true, status, admin_note: note });
+});
+
+app.delete('/api/admin/feedback/:id', adminAuth, async (req, res) => {
+  await db.run('DELETE FROM feedback WHERE id = ?', toId(req.params.id));
   res.json({ ok: true });
 });
 

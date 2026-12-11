@@ -70,6 +70,7 @@ let tab = 'overview';
 const usersSort = { key: 'items', dir: -1 };
 let usersQuery = '';
 const itemsFilter = { q: '', status: '', user: '', userName: '', page: 0 };
+const fbFilter = { status: '', type: '', page: 0 };
 
 function renderNav() {
   nav.innerHTML = `
@@ -94,7 +95,9 @@ async function viewDashboard() {
 }
 
 function renderTab() {
-  const tabs = [['overview', 'Umumiy statistika'], ['users', 'Foydalanuvchilar'], ['items', "E'lonlar"]];
+  const fbNew = stats.totals.feedbackNew;
+  const tabs = [['overview', 'Umumiy statistika'], ['users', 'Foydalanuvchilar'], ['items', "E'lonlar"],
+    ['feedback', `Takliflar va kamchiliklar${fbNew ? ` <span class="badge" style="position:static;margin-left:4px">${fbNew}</span>` : ''}`]];
   app.innerHTML = `
     <div class="toolbar">
       <h1 style="margin:0">Admin panel</h1>
@@ -110,6 +113,7 @@ function renderTab() {
   const body = document.getElementById('tabBody');
   if (tab === 'overview') renderOverview(body);
   else if (tab === 'users') renderUsers(body);
+  else if (tab === 'feedback') renderFeedback(body);
   else renderItems(body);
 }
 
@@ -148,6 +152,7 @@ function renderOverview(body) {
       ${card('Foydalanuvchilar', t.users, `${fmt(t.posters)} tasi e'lon joylagan`, true)}
       ${card('Suhbatlar', t.chats, 'xabar yozilgan')}
       ${card('Xabarlar', t.messages)}
+      ${card('Takliflar va kamchiliklar', t.feedback, `${fmt(t.feedbackNew)} tasi yangi`, t.feedbackNew > 0)}
     </div>
 
     <div class="panels">
@@ -322,6 +327,113 @@ async function renderItems(body) {
       }
     };
   });
+}
+
+// ---------- Takliflar va kamchiliklar ----------
+const FB_TYPES = { suggestion: 'Taklif', bug: 'Kamchilik' };
+const FB_STATUS = { new: 'Yangi', progress: "Ko'rib chiqilmoqda", done: 'Hal qilindi' };
+const FB_TAG = { new: 'orange', progress: 'gray', done: '' };
+
+async function renderFeedback(body) {
+  const f = fbFilter;
+  const opts = (map, sel, all) => `<option value="">${all}</option>` +
+    Object.entries(map).map(([k, t]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${t}</option>`).join('');
+  body.innerHTML = `
+    <form class="filters" id="ff">
+      <select name="status">${opts(FB_STATUS, f.status, 'Barcha holatlar')}</select>
+      <select name="type">${opts(FB_TYPES, f.type, 'Barcha turlar')}</select>
+    </form>
+    <div id="fbCounts" class="muted small" style="margin-bottom:12px"></div>
+    <div class="list" id="fbList"><div class="muted">Yuklanmoqda...</div></div>
+    <div class="toolbar" style="margin-top:14px">
+      <button class="btn ghost sm" id="prev" ${f.page ? '' : 'disabled'}>← Oldingi</button>
+      <span class="muted small">${f.page + 1}-sahifa</span>
+      <button class="btn ghost sm" id="next" disabled>Keyingi →</button>
+    </div>`;
+
+  const form = document.getElementById('ff');
+  form.onchange = () => { Object.assign(f, { status: form.status.value, type: form.type.value, page: 0 }); renderFeedback(body); };
+  document.getElementById('prev').onclick = () => { f.page--; renderFeedback(body); };
+  document.getElementById('next').onclick = () => { f.page++; renderFeedback(body); };
+
+  let data;
+  try {
+    data = await api(`/api/admin/feedback?${new URLSearchParams({ status: f.status, type: f.type, page: f.page })}`);
+  } catch (e) {
+    document.getElementById('fbList').innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    return;
+  }
+  const c = data.counts;
+  document.getElementById('fbCounts').textContent =
+    `Yangi: ${fmt(c.new)} · Ko'rib chiqilmoqda: ${fmt(c.progress)} · Hal qilindi: ${fmt(c.done)}`;
+  document.getElementById('next').disabled = !data.hasMore;
+
+  const list = document.getElementById('fbList');
+  list.innerHTML = data.feedback.map((x) => {
+    const who = x.user_id
+      ? `<b>${esc(x.user_name || x.name)}</b> <span class="muted">· ${esc(formatPhone(x.user_phone || x.contact))}</span>`
+      : `<b>${esc(x.name || 'Mehmon')}</b>${x.contact ? ` <span class="muted">· ${esc(x.contact)}</span>` : ''} <span class="tag gray">ro'yxatdan o'tmagan</span>`;
+    return `
+      <div class="card fb-adm" data-id="${x.id}">
+        <div class="fb-head">
+          <span class="tag ${x.type === 'bug' ? 'orange' : ''}">${FB_TYPES[x.type] || x.type}</span>
+          <span class="tag ${FB_TAG[x.status] ?? ''}" data-st>${FB_STATUS[x.status] || x.status}</span>
+          <span class="small">${who}</span>
+          <span class="small muted" style="margin-left:auto">${dateTime(x.created_at)}</span>
+        </div>
+        <div class="fb-body">${esc(x.body)}</div>
+        <div class="fb-ctrl">
+          <select data-status>${Object.entries(FB_STATUS).map(([k, t]) =>
+            `<option value="${k}" ${x.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <input data-note maxlength="1000" placeholder="Javob / izoh (foydalanuvchiga ko'rinadi)" value="${esc(x.admin_note)}">
+          <button class="btn sm" data-save>Saqlash</button>
+          <button class="btn danger sm" data-del>O'chirish</button>
+        </div>
+      </div>`;
+  }).join('') || '<div class="card empty">Murojaatlar yo\'q</div>';
+
+  list.querySelectorAll('.fb-adm').forEach((el) => {
+    const id = el.dataset.id;
+    el.querySelector('[data-save]').onclick = async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      try {
+        const r = await api(`/api/admin/feedback/${id}`, {
+          method: 'PATCH',
+          body: { status: el.querySelector('[data-status]').value, admin_note: el.querySelector('[data-note]').value },
+        });
+        const st = el.querySelector('[data-st]');
+        st.textContent = FB_STATUS[r.status];
+        st.className = `tag ${FB_TAG[r.status]}`;
+        toast('Saqlandi');
+        refreshFbBadge();
+      } catch (ex) { toast(ex.message); }
+      b.disabled = false;
+    };
+    const del = el.querySelector('[data-del]');
+    del.onclick = async () => {
+      if (del.dataset.confirm !== '1') {
+        del.dataset.confirm = '1';
+        del.textContent = 'Rostdan?';
+        setTimeout(() => { del.dataset.confirm = ''; del.textContent = "O'chirish"; }, 3000);
+        return;
+      }
+      del.disabled = true;
+      try {
+        await api(`/api/admin/feedback/${id}`, { method: 'DELETE' });
+        el.remove();
+        toast("O'chirildi");
+        refreshFbBadge();
+      } catch (ex) { toast(ex.message); del.disabled = false; }
+    };
+  });
+}
+
+async function refreshFbBadge() {
+  stats = await api(`/api/admin/stats?tz=${-new Date().getTimezoneOffset()}`).catch(() => stats);
+  const btn = app.querySelector('.tabs button[data-t="feedback"]');
+  const n = stats.totals.feedbackNew;
+  if (btn) btn.innerHTML = `Takliflar va kamchiliklar${n ? ` <span class="badge" style="position:static;margin-left:4px">${n}</span>` : ''}`;
 }
 
 // ---------- Start ----------
