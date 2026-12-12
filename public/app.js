@@ -151,11 +151,11 @@ function renderNav() {
       <a href="#/new" class="btn">${icon('plus')} ${t("Narsa berish")}</a>`;
 
   tabbar.innerHTML = `
-    <a href="#/" class="${act(/^#\/?$/)}">${icon('home')}${t("Asosiy")}</a>
-    <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge}${t("Xabarlar")}</a>
-    <a href="#/new" class="plus"><span class="circle">${icon('plus')}</span></a>
-    <a href="#/my" class="${act(/^#\/my$/)}">${icon('box')}${t("E'lonlarim")}</a>
-    <a href="${me ? '#/my' : '#/login'}" class="${act(/^#\/(login|register)/)}">${icon('user')}${me ? t('Profil') : t('Kirish')}</a>`;
+    <a href="#/" class="${act(/^#\/?$/)}">${icon('home')}<span class="tl">${t("Asosiy")}</span></a>
+    <a href="#/chats" class="${act(/^#\/chat/)}">${icon('chat')}${badge}<span class="tl">${t("Xabarlar")}</span></a>
+    <a href="#/new" class="plus" aria-label="${t("Narsa berish")}"><span class="circle">${icon('plus')}</span></a>
+    <a href="#/my" class="${act(/^#\/my$/)}">${icon('box')}<span class="tl">${t("E'lonlarim")}</span></a>
+    <a href="${me ? '#/my' : '#/login'}" class="${act(/^#\/(login|register)/)}">${icon('user')}<span class="tl">${me ? t('Profil') : t('Kirish')}</span></a>`;
 }
 
 async function refreshUnread() {
@@ -324,7 +324,7 @@ async function viewItem(id) {
           <div><div class="k small muted">${t("Beruvchi")}</div><b>${esc(item.owner_name)}</b></div>
         </div>
 
-        <div class="actions">
+        <div class="actions ${item.is_mine ? '' : 'contact'}">
           ${item.is_mine ? `
             <button class="btn lg ${given ? '' : 'secondary'}" id="toggle">${icon(given ? 'tag' : 'check')} ${given ? t('Qayta faollashtirish') : t('Berildi deb belgilash')}</button>
             <a class="btn ghost lg" href="#/edit/${item.id}">${icon('edit')} ${t("Tahrirlash")}</a>
@@ -333,9 +333,9 @@ async function viewItem(id) {
               <button class="btn danger" id="del">${icon('trash')} ${t("O'chirish")}</button>
             </div>
           ` : `
-            <a class="btn lg" href="tel:${esc(item.phone)}">${icon('phone')} ${t("Qo'ng'iroq qilish")}</a>
+            <a class="btn lg" href="tel:${esc(item.phone)}">${icon('phone')} <span class="bt-full">${t("Qo'ng'iroq qilish")}</span><span class="bt-short">${t("Qo'ng'iroq")}</span></a>
             <div class="two">
-              <button class="btn secondary lg" id="write">${icon('chat')} ${t("Sayt orqali yozish")}</button>
+              <button class="btn secondary lg" id="write">${icon('chat')} <span class="bt-full">${t("Sayt orqali yozish")}</span><span class="bt-short">${t("Yozish")}</span></button>
               <button class="btn ghost icon" id="share" title="${t("Ulashish")}">${icon('share')}</button>
             </div>
           `}
@@ -356,6 +356,15 @@ async function viewItem(id) {
   if (prev) {
     prev.onclick = () => show(idx - 1);
     document.getElementById('next').onclick = () => show(idx + 1);
+    // Telefonda rasmni barmoq bilan surish
+    const mainImg = document.getElementById('mainImg');
+    let sx = 0, sy = 0;
+    mainImg.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    mainImg.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(idx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
   }
 
   document.getElementById('share').onclick = async () => {
@@ -839,9 +848,47 @@ async function router() {
 
 window.addEventListener('hashchange', router);
 
-const langSel = document.getElementById('lang');
-langSel.innerHTML = Object.entries(LANGS).map(([k, name]) => `<option value="${k}">${name}</option>`).join('');
-langSel.onchange = () => { setLang(langSel.value); router(); };
+// ---------- Til tanlash (kompyuterda — ochiladigan menyu, telefonda — pastdan chiqadigan oyna) ----------
+const langBtn = document.getElementById('langBtn');
+const langMenu = document.getElementById('langMenu');
+const langBackdrop = document.getElementById('langBackdrop');
+const isPhone = () => matchMedia('(max-width: 760px)').matches;
+
+document.getElementById('langList').innerHTML = Object.entries(LANGS).map(([k, name]) => `
+  <button type="button" role="menuitemradio" data-lang="${k}">
+    <span class="lang-badge">${k.toUpperCase()}</span>
+    <span class="lang-name">${name}</span>
+    <span class="lang-check">${icon('check')}</span>
+  </button>`).join('');
+
+function placeLangMenu() {
+  if (isPhone()) { langMenu.style.top = langMenu.style.right = ''; return; }
+  const r = langBtn.getBoundingClientRect();
+  langMenu.style.top = `${r.bottom + 8}px`;
+  langMenu.style.right = `${Math.max(12, innerWidth - r.right)}px`;
+}
+function openLangMenu(open) {
+  if (open) placeLangMenu();
+  document.body.classList.toggle('lang-open', open);
+  document.body.classList.toggle('no-scroll', open && isPhone());
+  langBtn.setAttribute('aria-expanded', open);
+}
+langBtn.onclick = (e) => {
+  e.stopPropagation();
+  openLangMenu(!document.body.classList.contains('lang-open'));
+};
+langBackdrop.onclick = () => openLangMenu(false);
+document.addEventListener('click', (e) => {
+  if (document.body.classList.contains('lang-open') && !langMenu.contains(e.target)) openLangMenu(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openLangMenu(false); });
+addEventListener('resize', () => { if (document.body.classList.contains('lang-open')) placeLangMenu(); });
+langMenu.onclick = (e) => {
+  const b = e.target.closest('[data-lang]');
+  if (!b) return;
+  openLangMenu(false);
+  if (b.dataset.lang !== lang) { setLang(b.dataset.lang); router(); }
+};
 applyStaticLang();
 
 (async function init() {

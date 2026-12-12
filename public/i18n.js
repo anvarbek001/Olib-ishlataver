@@ -10,6 +10,7 @@ let lang = (() => {
 
 const DICT = {
   ru: {
+    'Tilni tanlang': 'Выберите язык',
     // Hududlar
     'Toshkent shahri': 'г. Ташкент', 'Toshkent viloyati': 'Ташкентская обл.', 'Andijon': 'Андижан',
     'Buxoro': 'Бухара', "Farg'ona": 'Фергана', 'Jizzax': 'Джизак', 'Xorazm': 'Хорезм', 'Namangan': 'Наманган',
@@ -83,6 +84,7 @@ const DICT = {
     "Qo'ng'iroq qilish": 'Позвонить',
     "Qo'ng'iroq": 'Позвонить',
     'Sayt orqali yozish': 'Написать на сайте',
+    'Yozish': 'Написать',
     "Bu narsa bepul. Oldindan pul yoki karta ma'lumotini so'rashsa, ehtiyot bo'ling.":
       'Эта вещь бесплатна. Будьте осторожны, если у вас просят деньги или данные карты.',
     'Havola nusxalandi': 'Ссылка скопирована',
@@ -175,6 +177,7 @@ const DICT = {
   },
 
   en: {
+    'Tilni tanlang': 'Choose language',
     'Toshkent shahri': 'Tashkent city', 'Toshkent viloyati': 'Tashkent region', 'Andijon': 'Andijan',
     'Buxoro': 'Bukhara', "Farg'ona": 'Fergana', 'Jizzax': 'Jizzakh', 'Xorazm': 'Khorezm', 'Namangan': 'Namangan',
     'Navoiy': 'Navoi', 'Qashqadaryo': 'Kashkadarya', "Qoraqalpog'iston": 'Karakalpakstan', 'Samarqand': 'Samarkand',
@@ -243,6 +246,7 @@ const DICT = {
     "Qo'ng'iroq qilish": 'Call',
     "Qo'ng'iroq": 'Call',
     'Sayt orqali yozish': 'Message on site',
+    'Yozish': 'Message',
     "Bu narsa bepul. Oldindan pul yoki karta ma'lumotini so'rashsa, ehtiyot bo'ling.":
       'This item is free. Be careful if someone asks you for money or card details.',
     'Havola nusxalandi': 'Link copied',
@@ -353,6 +357,11 @@ function applyStaticLang() {
     if (!el.dataset.i18nKey) el.dataset.i18nKey = el.textContent.trim();
     el.textContent = t(el.dataset.i18nKey);
   });
-  const sel = document.getElementById('lang');
-  if (sel) sel.value = lang;
+  const code = document.getElementById('langCode');
+  if (code) code.textContent = lang.toUpperCase();
+  document.querySelectorAll('#langList [data-lang]').forEach((b) => {
+    const on = b.dataset.lang === lang;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on);
+  });
 }

@@ -36,7 +36,12 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
-app.use(express.static(path.join(__dirname, 'public')));
+// HTML/CSS/JS har safar serverdan tekshiriladi (ETag), shunda telefon brauzerlari eski versiyani ko'rsatmaydi
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, file) => {
+    if (/\.(html|css|js)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 
 // ---------- Queries ----------

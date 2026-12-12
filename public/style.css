@@ -80,10 +80,52 @@ button { font-family: inherit; }
 }
 .nav a .badge { position: absolute; top: 2px; left: 26px; }
 .topbar-inner .nav { margin-left: auto; }
-.lang-select {
-  width: auto; flex-shrink: 0; padding: 8px 30px 8px 12px; border-radius: 12px;
-  font-size: 13.5px; font-weight: 700; background-color: #fff; background-position: right 8px center;
+/* ---------- Til tanlash ---------- */
+.lang-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  height: 40px; padding: 0 10px 0 11px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: #fff; color: var(--text-2);
+  font-size: 13.5px; font-weight: 800; letter-spacing: .02em; cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
 }
+.lang-btn svg { width: 18px; height: 18px; }
+.lang-btn .chev { width: 15px; height: 15px; opacity: .7; transition: transform .2s; }
+.lang-btn:hover, .lang-open .lang-btn { border-color: var(--brand-line); color: var(--brand-dark); background: var(--brand-soft); }
+.lang-open .lang-btn .chev { transform: rotate(180deg); }
+
+.lang-backdrop {
+  position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .45);
+  opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s;
+}
+.lang-menu {
+  position: fixed; z-index: 61; width: 230px; padding: 6px;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, .3);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top right;
+  transition: opacity .18s, transform .18s, visibility .18s;
+}
+.lang-open .lang-menu { opacity: 1; visibility: visible; transform: none; }
+.lang-grip, .lang-title { display: none; }
+.lang-list { display: grid; gap: 2px; }
+.lang-list button {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 10px 12px; border: 0; border-radius: 11px; background: none;
+  font: inherit; font-weight: 700; font-size: 14.5px; color: var(--text); text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lang-list button:hover { background: var(--bg); }
+.lang-list button.active { background: var(--brand-soft); color: var(--brand-dark); }
+.lang-badge {
+  width: 34px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0;
+  background: #f1f5f9; color: var(--text-2); font-size: 11.5px; font-weight: 800; letter-spacing: .04em;
+}
+.lang-list button.active .lang-badge { background: var(--brand); color: #fff; }
+.lang-name { flex: 1; }
+.lang-check { display: grid; place-items: center; color: var(--brand); opacity: 0; transition: opacity .15s; }
+.lang-check svg { width: 18px; height: 18px; }
+.lang-list button.active .lang-check { opacity: 1; }
+body.no-scroll { overflow: hidden; }
 
 .badge {
   display: inline-grid; place-items: center;
@@ -454,6 +496,8 @@ textarea { resize: vertical; min-height: 100px; }
   .footer { display: none; }
 }
 
+.bt-short { display: none; }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: calc(24px + var(--tabbar-h)); transform: translate(-50%, 140px);
@@ -486,3 +530,170 @@ textarea { resize: vertical; min-height: 100px; }
 .fb-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fb-body { margin-top: 10px; white-space: pre-wrap; word-break: break-word; }
 .fb-reply { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-dark); font-size: 14px; white-space: pre-wrap; }
+
+/* =========================================================
+   Mobil versiya — kuchaytirilgan responsivlik
+   ========================================================= */
+html { scroll-behavior: smooth; }
+a, button, .chip, .tile { -webkit-tap-highlight-color: transparent; }
+.lang-open .lang-backdrop { opacity: 1; visibility: visible; }
+@media (min-width: 761px) { .lang-backdrop { display: none; } }
+
+/* Sensorli ekranlarda hover effektlari o'rniga bosilish effekti */
+@media (hover: none) {
+  .tile:hover { transform: none; box-shadow: var(--shadow-sm); }
+  .tile:hover .media img { transform: none; }
+  .tile:active { transform: scale(.97); }
+  .row-item:active, .fb-cta:active { transform: scale(.99); }
+  .btn:hover { filter: none; }
+  .btn:active { transform: scale(.96); }
+  .chip:active { transform: scale(.95); }
+}
+
+@media (max-width: 760px) {
+  /* Sarlavha: iPhone "chelka"si uchun xavfsiz joy */
+  .topbar { padding-top: env(safe-area-inset-top); background: rgba(255, 255, 255, .92); }
+  .topbar-inner { padding: 10px 14px; min-height: 60px; }
+  .logo-mark { width: 36px; height: 36px; border-radius: 11px; }
+  .lang-btn { height: 38px; }
+
+  /* Til tanlash — pastdan chiqadigan oyna (bottom sheet) */
+  .lang-menu {
+    left: 0; right: 0 !important; top: auto !important; bottom: 0; width: auto;
+    padding: 8px 14px calc(18px + env(safe-area-inset-bottom));
+    border: 0; border-radius: 24px 24px 0 0;
+    box-shadow: 0 -16px 40px -10px rgba(15, 23, 42, .35);
+    transform: translateY(100%); opacity: 1;
+    transition: transform .32s cubic-bezier(.2, .9, .3, 1), visibility .32s;
+  }
+  .lang-open .lang-menu { transform: none; }
+  .lang-grip { display: block; width: 42px; height: 5px; border-radius: 3px; background: #d6dde2; margin: 4px auto 14px; }
+  .lang-title { display: block; font-size: 17px; font-weight: 800; padding: 0 4px 12px; color: var(--text); }
+  .lang-list { gap: 8px; }
+  .lang-list button {
+    padding: 14px; border-radius: 14px; font-size: 16px;
+    border: 1.5px solid var(--line); background: #fbfcfb;
+  }
+  .lang-list button.active { border-color: var(--brand-2); }
+  .lang-badge { width: 40px; height: 30px; font-size: 12.5px; }
+  .lang-check svg { width: 22px; height: 22px; }
+
+  /* iOS input fokusida sahifa kattalashib ketmasligi uchun 16px */
+  input, select, textarea { font-size: 16px; }
+
+  main { padding: 14px 14px 24px; }
+  h1 { font-size: 22px; margin-bottom: 14px; }
+  h2 { font-size: 18px; }
+
+  /* Bosh sahifa */
+  .hero { margin: -2px 0 18px; padding: 26px 18px 22px; border-radius: 22px; }
+  .hero::after { width: 220px; height: 220px; right: -70px; bottom: -70px; border-width: 30px; }
+  .hero h1 { font-size: clamp(27px, 8vw, 34px); }
+  .hero p { font-size: 14.5px; margin-bottom: 18px; }
+  .hero-search { border-radius: 14px; padding: 5px; }
+  .hero-search input { padding: 11px 10px; }
+  .hero-search .btn { padding: 11px 14px; border-radius: 11px; }
+  .hero-steps { gap: 8px; margin-top: 16px; }
+  .hero-steps div {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .18);
+    padding: 5px 11px 5px 5px; border-radius: 999px; font-size: 12.5px;
+  }
+  .hero-steps b { width: 22px; height: 22px; font-size: 12px; }
+
+  .chips { margin: 0 -14px 6px; padding: 2px 14px 10px; scroll-snap-type: x proximity; }
+  .chip { padding: 8px 14px; font-size: 13.5px; scroll-snap-align: start; }
+  .toolbar { gap: 10px; }
+  .toolbar h2 { flex: 1 1 auto; min-width: 0; }
+  .toolbar select { min-width: 0; flex: 0 1 auto; max-width: 60%; padding: 9px 36px 9px 12px; font-size: 14px; border-radius: 11px; }
+
+  /* E'lon sahifasi */
+  .back { margin-bottom: 10px; }
+  .gallery { margin: 0 -14px; }
+  .gallery .main { border-radius: 0; aspect-ratio: 1 / 1; box-shadow: none; touch-action: pan-y; }
+  .gallery .count { top: 12px; right: 14px; }
+  .gallery .nav-btn { width: 36px; height: 36px; transform: translateY(-50%); top: calc(50% - 40px); background: rgba(255, 255, 255, .85); }
+  .gallery .nav-btn svg { width: 18px; height: 18px; }
+  .thumbs { padding: 0 14px 4px; gap: 8px; scrollbar-width: none; }
+  .thumbs::-webkit-scrollbar { display: none; }
+  .thumbs img { width: 58px; height: 58px; border-radius: 10px; border-width: 2px; }
+  .details { padding: 18px 16px; border-radius: 20px; }
+  .details h1 { font-size: 22px; }
+  .details .price { font-size: 26px; }
+  /* "Qo'ng'iroq / Yozish" tugmalari ekran pastida doim ko'rinib turadi */
+  .actions.contact {
+    position: sticky; bottom: calc(var(--tabbar-h) + 10px); z-index: 5;
+    margin: 18px -8px 0; padding: 8px; border-radius: 18px;
+    background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px -10px rgba(15, 23, 42, .3);
+  }
+  .actions .btn.lg { padding: 14px 18px; font-size: 15px; }
+
+  /* Ro'yxatdan o'tish / kirish */
+  .auth { margin: 0; border-radius: 20px; }
+
+  /* E'lon qo'shish */
+  .form-section { padding: 18px 16px; border-radius: 18px; }
+  .photos { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  /* Profil */
+  .profile { padding: 14px; gap: 12px; }
+  .stats { gap: 8px; }
+  .stat { padding: 12px 6px; }
+  .stat b { font-size: 21px; }
+  .row-item { padding: 10px; gap: 12px; }
+  .row-item > img { width: 60px; height: 60px; }
+
+  /* Pastki menyu */
+  .tabbar { box-shadow: 0 -6px 20px -10px rgba(15, 23, 42, .18); }
+  .tabbar a { padding-top: 4px; transition: color .15s; }
+  .tabbar a:not(.plus)::before {
+    content: ""; position: absolute; top: -9px; left: 50%; width: 0; height: 3px;
+    border-radius: 0 0 3px 3px; background: var(--brand); transform: translateX(-50%); transition: width .2s;
+  }
+  .tabbar a.active::before { width: 26px; }
+  .tabbar a.plus:active span.circle { transform: scale(.92); }
+  .tabbar a.plus span.circle { transition: transform .12s; }
+
+  .toast { width: max-content; max-width: calc(100vw - 28px); text-align: center; }
+  .empty { padding: 40px 18px; }
+}
+
+/* Kichik telefonlar (≤ 380px) */
+@media (max-width: 380px) {
+  .topbar-inner { padding: 9px 12px; gap: 8px; }
+  .logo { gap: 8px; }
+  .logo-text { font-size: 17px; }
+  .lang-btn { padding: 0 8px; gap: 4px; }
+  main { padding: 12px 12px 22px; }
+  .chips { margin: 0 -12px 6px; padding: 2px 12px 10px; }
+  .gallery { margin: 0 -12px; }
+  .hero { padding: 22px 16px 20px; }
+  .hero-search .btn { padding: 11px 12px; }
+  .grid { gap: 10px; }
+  .tile .info { padding: 9px 10px 11px; }
+  .tile .title { font-size: 13.5px; }
+  .tile .meta { font-size: 12px; }
+  .tabbar a { font-size: 10.5px; }
+  .tabbar a svg { width: 22px; height: 22px; }
+  .cat-pick label { padding: 10px; font-size: 13px; }
+  .toolbar select { max-width: 55%; }
+}
+
+/* Telefon yotiq holatda (landshaft) */
+@media (max-height: 480px) and (orientation: landscape) and (max-width: 960px) {
+  .hero { padding: 20px; }
+  .hero-steps { display: none; }
+  .lang-menu { max-height: 85vh; overflow-y: auto; }
+}
+@media (max-width: 760px) {
+  .tabbar a { min-width: 0; padding-left: 2px; padding-right: 2px; }
+  .tabbar a .tl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+}
+@media (max-width: 760px) {
+  .actions.contact { grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .actions.contact .two { display: contents; }
+  .actions.contact .btn { min-width: 0; padding: 13px 10px; font-size: 14px; gap: 6px; border-radius: 13px; }
+  .actions.contact .btn.icon { width: 48px; padding: 0; }
+  .actions.contact .bt-full { display: none; }
+  .actions.contact .bt-short { display: inline; white-space: nowrap; }
+}
